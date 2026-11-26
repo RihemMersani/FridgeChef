@@ -1,407 +1,134 @@
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-
 import '../../../core/constants/app_colors.dart';
+import '../../../l10n/app_localizations.dart';
 
+// Version reconstituée : le fichier RegisterScreen d'origine n'a pas été fourni.
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
-
   @override
   State<RegisterScreen> createState() => _RegisterScreenState();
 }
 
 class _RegisterScreenState extends State<RegisterScreen> {
-  final TextEditingController nameController =
-      TextEditingController();
-
-  final TextEditingController emailController =
-      TextEditingController();
-
-  final TextEditingController passwordController =
-      TextEditingController();
-
-  final TextEditingController confirmPasswordController =
-      TextEditingController();
-
-  bool hidePassword = true;
-  bool hideConfirmPassword = true;
+  final _formKey = GlobalKey<FormState>();
+  final nameController = TextEditingController();
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
+  final confirmController = TextEditingController();
   bool isLoading = false;
+  bool hidePassword = true;
+  bool hideConfirm = true;
+  AppLocalizations get l => AppLocalizations.of(context)!;
 
-  // Afficher un message à l'utilisateur
-  void showMessage(
-    String message, {
-    bool success = false,
-  }) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        backgroundColor:
-            success ? AppColors.primary : Colors.red,
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  void message(String text, {bool success = false}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text),
+      backgroundColor: success ? AppColors.primary : Colors.red,
+      behavior: SnackBarBehavior.floating));
   }
 
-  // Inscription avec Firebase Authentication
+  String? validateEmail(String? value) {
+    final s = (value ?? '').trim();
+    if (s.isEmpty) return l.requiredField;
+    if (!RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$').hasMatch(s)) return l.invalidEmail;
+    return null;
+  }
+
   Future<void> registerUser() async {
-    final name = nameController.text.trim();
-    final email = emailController.text.trim();
-    final password = passwordController.text;
-    final confirmPassword =
-        confirmPasswordController.text;
-
-    // Vérification des champs vides
-    if (name.isEmpty ||
-        email.isEmpty ||
-        password.isEmpty ||
-        confirmPassword.isEmpty) {
-      showMessage('Veuillez remplir tous les champs.');
-      return;
-    }
-
-    // Vérification de l'adresse email
-    final emailRegex = RegExp(
-      r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
-    );
-
-    if (!emailRegex.hasMatch(email)) {
-      showMessage('Veuillez saisir une adresse email valide.');
-      return;
-    }
-
-    // Vérification du mot de passe
-    if (password.length < 6) {
-      showMessage(
-        'Le mot de passe doit contenir au moins 6 caractères.',
-      );
-      return;
-    }
-
-    // Vérification de la confirmation
-    if (password != confirmPassword) {
-      showMessage(
-        'Les mots de passe ne correspondent pas.',
-      );
-      return;
-    }
-
-    setState(() {
-      isLoading = true;
-    });
-
+    if (isLoading || !_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
+    setState(() => isLoading = true);
     try {
-      // Création du compte Firebase
-      final UserCredential credential =
-          await FirebaseAuth.instance
-              .createUserWithEmailAndPassword(
-        email: email,
-        password: password,
-      );
-
-      // Enregistrement du nom dans Firebase Auth
-      await credential.user?.updateDisplayName(name);
-
-      if (!mounted) return;
-
-      showMessage(
-        'Compte créé avec succès !',
-        success: true,
-      );
-
-      // Retour vers la page de connexion
-      Navigator.pop(context);
-
+      final credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
+        email: emailController.text.trim(), password: passwordController.text);
+      await credential.user?.updateDisplayName(nameController.text.trim());
+      if (mounted) message(l.registerSuccess, success: true);
+      // AuthWrapper dans main.dart détecte la session et affiche Home.
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
-
-      String errorMessage;
-
-      switch (e.code) {
-        case 'email-already-in-use':
-          errorMessage =
-              'Cette adresse email est déjà utilisée.';
-          break;
-
-        case 'invalid-email':
-          errorMessage =
-              'Adresse email invalide.';
-          break;
-
-        case 'weak-password':
-          errorMessage =
-              'Le mot de passe est trop faible.';
-          break;
-
-        case 'operation-not-allowed':
-          errorMessage =
-              "L'inscription par email n'est pas activée.";
-          break;
-
-        case 'network-request-failed':
-          errorMessage =
-              'Erreur de connexion Internet.';
-          break;
-
-        default:
-          errorMessage =
-              'Erreur Firebase : ${e.code}';
-      }
-
-      showMessage(errorMessage);
-
+      final text = switch (e.code) {
+        'email-already-in-use' => l.authEmailUsed,
+        'weak-password' => l.authWeakPassword,
+        'invalid-email' => l.invalidEmail,
+        'network-request-failed' => l.authNetwork,
+        'too-many-requests' => l.authTooMany,
+        _ => '${l.firebaseError}: ${e.code}',
+      };
+      message(text);
     } catch (e) {
-      if (!mounted) return;
-
-      showMessage(
-        'Une erreur inattendue est survenue.',
-      );
-
+      debugPrint('Register error: $e');
+      if (mounted) message(l.genericFailure);
     } finally {
-      if (mounted) {
-        setState(() {
-          isLoading = false;
-        });
-      }
+      if (mounted) setState(() => isLoading = false);
     }
   }
 
   @override
   void dispose() {
-    nameController.dispose();
-    emailController.dispose();
-    passwordController.dispose();
-    confirmPasswordController.dispose();
-    super.dispose();
-  }
-
-  // Style des champs
-  InputDecoration inputDecoration(
-    String label,
-    IconData icon, {
-    Widget? suffixIcon,
-  }) {
-    return InputDecoration(
-      labelText: label,
-      prefixIcon: Icon(
-        icon,
-        color: AppColors.primary,
-      ),
-      suffixIcon: suffixIcon,
-      filled: true,
-      fillColor: Colors.white,
-      contentPadding: const EdgeInsets.symmetric(
-        horizontal: 16,
-        vertical: 18,
-      ),
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: BorderSide.none,
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(
-          color: AppColors.primary,
-          width: 1.5,
-        ),
-      ),
-    );
+    nameController.dispose(); emailController.dispose();
+    passwordController.dispose(); confirmController.dispose(); super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final accent = dark ? theme.colorScheme.primary : AppColors.primary;
+    final textColor = dark ? theme.colorScheme.onSurface : AppColors.textPrimary;
+    final surface = dark ? theme.colorScheme.surface : Colors.white;
+    InputDecoration decor(String text, IconData icon, {Widget? suffix}) => InputDecoration(
+      labelText: text, prefixIcon: Icon(icon, color: accent), suffixIcon: suffix,
+      filled: true, fillColor: surface,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(16)),
+    );
     return Scaffold(
-      backgroundColor: AppColors.background,
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: 420,
-              ),
-              child: Column(
-                crossAxisAlignment:
-                    CrossAxisAlignment.stretch,
-                children: [
-                  // Logo
-                  const Icon(
-                    Icons.restaurant_menu,
-                    size: 65,
-                    color: AppColors.primary,
-                  ),
-
-                  const SizedBox(height: 12),
-
-                  // Nom de l'application
-                  const Text(
-                    'FridgeChef',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.primary,
-                    ),
-                  ),
-
-                  const SizedBox(height: 35),
-
-                  // Titre
-                  const Text(
-                    'Créer un compte',
-                    style: TextStyle(
-                      fontSize: 27,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
-                    ),
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  const Text(
-                    'Rejoignez FridgeChef et découvrez '
-                    'de délicieuses recettes !',
-                    style: TextStyle(
-                      fontSize: 14,
-                      color: Colors.grey,
-                    ),
-                  ),
-
-                  const SizedBox(height: 28),
-
-                  // Nom complet
-                  TextField(
-                    controller: nameController,
-                    textCapitalization:
-                        TextCapitalization.words,
-                    decoration: inputDecoration(
-                      'Nom complet',
-                      Icons.person_outline,
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Adresse email
-                  TextField(
-                    controller: emailController,
-                    keyboardType:
-                        TextInputType.emailAddress,
-                    decoration: inputDecoration(
-                      'Adresse e-mail',
-                      Icons.email_outlined,
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Mot de passe
-                  TextField(
-                    controller: passwordController,
-                    obscureText: hidePassword,
-                    decoration: inputDecoration(
-                      'Mot de passe',
-                      Icons.lock_outline,
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          hidePassword
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            hidePassword = !hidePassword;
-                          });
-                        },
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 16),
-
-                  // Confirmation mot de passe
-                  TextField(
-                    controller: confirmPasswordController,
-                    obscureText: hideConfirmPassword,
-                    decoration: inputDecoration(
-                      'Confirmer le mot de passe',
-                      Icons.lock_outline,
-                      suffixIcon: IconButton(
-                        icon: Icon(
-                          hideConfirmPassword
-                              ? Icons.visibility_off_outlined
-                              : Icons.visibility_outlined,
-                        ),
-                        onPressed: () {
-                          setState(() {
-                            hideConfirmPassword =
-                                !hideConfirmPassword;
-                          });
-                        },
-                      ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 28),
-
-                  // Bouton inscription
-                  SizedBox(
-                    height: 55,
-                    child: ElevatedButton(
-                      onPressed:
-                          isLoading ? null : registerUser,
-                      child: isLoading
-                          ? const SizedBox(
-                              width: 24,
-                              height: 24,
-                              child:
-                                  CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Colors.white,
-                              ),
-                            )
-                          : const Text(
-                              "S'inscrire",
-                              style: TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // Retour vers connexion
-                  Row(
-                    mainAxisAlignment:
-                        MainAxisAlignment.center,
-                    children: [
-                      const Text(
-                        'Déjà un compte ?',
-                      ),
-                      TextButton(
-                        onPressed: isLoading
-                            ? null
-                            : () {
-                                Navigator.pop(context);
-                              },
-                        child: const Text(
-                          'Se connecter',
-                          style: TextStyle(
-                            color: AppColors.primary,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      ),
+      appBar: AppBar(title: Text(l.register, style: TextStyle(color: accent))),
+      backgroundColor: dark ? theme.scaffoldBackgroundColor : AppColors.background,
+      body: SafeArea(child: Center(child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 420),
+          child: Form(key: _formKey, autovalidateMode: AutovalidateMode.onUserInteraction,
+            child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Icon(Icons.restaurant_menu, size: 68, color: accent),
+              const SizedBox(height: 12),
+              Text(l.appName, textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: accent)),
+              const SizedBox(height: 12),
+              Text(l.registerSubtitle, textAlign: TextAlign.center, style: TextStyle(color: textColor)),
+              const SizedBox(height: 28),
+              TextFormField(controller: nameController, textInputAction: TextInputAction.next,
+                validator: (v) => (v == null || v.trim().isEmpty) ? l.requiredField : null,
+                decoration: decor(l.fullName, Icons.person_outline)),
+              const SizedBox(height: 16),
+              TextFormField(controller: emailController, keyboardType: TextInputType.emailAddress,
+                textInputAction: TextInputAction.next, validator: validateEmail,
+                decoration: decor(l.email, Icons.email_outlined)),
+              const SizedBox(height: 16),
+              TextFormField(controller: passwordController, obscureText: hidePassword,
+                validator: (v) => (v == null || v.isEmpty) ? l.passwordRequired :
+                  v.length < 6 ? l.passwordTooShort : null,
+                decoration: decor(l.password, Icons.lock_outline,
+                  suffix: IconButton(tooltip: hidePassword ? l.showPassword : l.hidePassword,
+                    icon: Icon(hidePassword ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setState(() => hidePassword = !hidePassword)))),
+              const SizedBox(height: 16),
+              TextFormField(controller: confirmController, obscureText: hideConfirm,
+                validator: (v) => (v == null || v.isEmpty) ? l.requiredField :
+                  v != passwordController.text ? l.passwordMismatch : null,
+                decoration: decor(l.confirmPassword, Icons.lock_reset_outlined,
+                  suffix: IconButton(tooltip: hideConfirm ? l.showPassword : l.hidePassword,
+                    icon: Icon(hideConfirm ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setState(() => hideConfirm = !hideConfirm)))),
+              const SizedBox(height: 28),
+              SizedBox(height: 55, child: ElevatedButton(onPressed: isLoading ? null : registerUser,
+                child: isLoading ? const CircularProgressIndicator() : Text(l.createAccount,
+                  style: const TextStyle(fontWeight: FontWeight.bold)))),
+              const SizedBox(height: 20),
+              Wrap(alignment: WrapAlignment.center, crossAxisAlignment: WrapCrossAlignment.center,
+                children: [Text(l.alreadyAccount), TextButton(onPressed: isLoading ? null : () => Navigator.pop(context),
+                  child: Text(l.login))]),
+            ])))))),
     );
   }
 }

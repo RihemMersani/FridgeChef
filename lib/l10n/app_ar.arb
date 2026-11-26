@@ -1,0 +1,201 @@
+{
+  "@@locale": "ar",
+  "appName": "FridgeChef",
+  "appTagline": "اطبخ بما لديك!",
+  "welcomeBack": "مرحبًا بعودتك!",
+  "loginSubtitle": "سجّل الدخول لاكتشاف وصفاتك.",
+  "email": "البريد الإلكتروني",
+  "password": "كلمة المرور",
+  "login": "تسجيل الدخول",
+  "continueWithGoogle": "المتابعة باستخدام Google",
+  "or": "أو",
+  "noAccount": "ليس لديك حساب بعد؟",
+  "register": "إنشاء حساب",
+  "logout": "تسجيل الخروج",
+  "welcomeChef": "مرحبًا {name}!",
+  "@welcomeChef": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSubtitle": "مرحبًا بك في مطبخك الذكي.",
+  "myFridge": "ثلاجتي",
+  "fridgeDescription": "أدر مكوناتك واكتشف ما يمكنك طهيه.",
+  "openFridge": "افتح ثلاجتي",
+  "ingredients": "المكونات",
+  "viewIngredients": "عرض المكونات",
+  "searchIngredient": "ابحث عن مكون...",
+  "addIngredient": "إضافة مكون",
+  "quantity": "الكمية",
+  "unit": "الوحدة",
+  "edit": "تعديل",
+  "delete": "حذف",
+  "cancel": "إلغاء",
+  "save": "حفظ",
+  "aiChef": "طاهيك الذكي",
+  "aiDescription": "يحلل Gemini محتويات ثلاجتك ويقترح وصفات مخصصة.",
+  "generateRecipes": "إنشاء وصفات بالذكاء الاصطناعي",
+  "generating": "جارٍ إنشاء الوصفات...",
+  "aiRecipes": "وصفاتي الذكية",
+  "viewRecipe": "عرض الوصفة",
+  "requiredIngredients": "المكونات المطلوبة",
+  "preparation": "طريقة التحضير",
+  "finish": "إنهاء",
+  "settings": "الإعدادات",
+  "language": "اللغة",
+  "lightMode": "الوضع الفاتح",
+  "darkMode": "الوضع الداكن",
+  "noIngredients": "لم يتم العثور على مكونات.",
+  "emptyFridge": "ثلاجتك فارغة!",
+  "noRecipes": "لم يتم إنشاء وصفات.",
+  "loading": "جارٍ التحميل...",
+  "error": "حدث خطأ.",
+  "fullName": "الاسم الكامل",
+  "confirmPassword": "تأكيد كلمة المرور",
+  "alreadyAccount": "هل لديك حساب بالفعل؟",
+  "registerSubtitle": "أنشئ حسابك للبدء.",
+  "createAccount": "إنشاء الحساب",
+  "requiredField": "هذا الحقل مطلوب.",
+  "invalidEmail": "يرجى إدخال بريد إلكتروني صالح.",
+  "passwordRequired": "يرجى إدخال كلمة المرور.",
+  "passwordTooShort": "يجب أن تتكون كلمة المرور من 6 أحرف على الأقل.",
+  "passwordMismatch": "كلمتا المرور غير متطابقتين.",
+  "loginSuccess": "تم تسجيل الدخول بنجاح!",
+  "registerSuccess": "تم إنشاء الحساب بنجاح!",
+  "authBadCredentials": "البريد الإلكتروني أو كلمة المرور غير صحيحة.",
+  "authEmailUsed": "هذا البريد الإلكتروني مستخدم بالفعل.",
+  "authWeakPassword": "كلمة المرور ضعيفة جدًا.",
+  "authDisabled": "هذا الحساب معطّل.",
+  "authTooMany": "محاولات كثيرة جدًا. حاول لاحقًا.",
+  "authNetwork": "تحقق من اتصالك بالإنترنت.",
+  "authPopupBlocked": "اسمح بالنوافذ المنبثقة في Chrome.",
+  "authMethodDisabled": "طريقة تسجيل الدخول هذه معطّلة.",
+  "authDifferentProvider": "يستخدم هذا الحساب طريقة تسجيل دخول أخرى.",
+  "authUnauthorizedDomain": "هذا النطاق غير مسموح به من Firebase.",
+  "firebaseError": "خطأ في Firebase",
+  "genericFailure": "حدث خطأ غير متوقع.",
+  "showPassword": "إظهار كلمة المرور",
+  "hidePassword": "إخفاء كلمة المرور",
+  "fridgeCount": "{count} مكوّن في ثلاجتي",
+  "@fridgeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chooseIngredient": "اختر مكونًا",
+  "allIngredientsAdded": "جميع المكونات موجودة بالفعل في ثلاجتك.",
+  "addNamedIngredient": "إضافة {name}",
+  "@addNamedIngredient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editNamedIngredient": "تعديل {name}",
+  "@editNamedIngredient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientAdded": "تمت إضافة {name} إلى الثلاجة!",
+  "@ingredientAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientUpdated": "تم تعديل {name}!",
+  "@ingredientUpdated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientDeleted": "تم حذف {name} من الثلاجة.",
+  "@ingredientDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteIngredientTitle": "هل تريد حذف هذا المكون؟",
+  "deleteIngredientQuestion": "هل تريد إزالة {name} من الثلاجة؟",
+  "@deleteIngredientQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quantityPositive": "يرجى إدخال كمية موجبة.",
+  "quantityMissing": "يرجى إدخال الكمية.",
+  "piece": "قطعة",
+  "gram": "غرام (g)",
+  "milliliter": "ملليلتر (ml)",
+  "piecesUnit": "{count} قطعة",
+  "@piecesUnit": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "singlePieceUnit": "{count} قطعة",
+  "@singlePieceUnit": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "fridgeLoadError": "تعذّر تحميل بيانات Firebase.",
+  "fridgeEmptyHint": "أضف أول مكون لديك.",
+  "operationFailure": "تعذّر تنفيذ العملية. حاول مجددًا.",
+  "ingredientCount": "عرض {shown} مكوّن من أصل {total}",
+  "@ingredientCount": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "noSearchResults": "لم يتم العثور على مكونات.",
+  "tryOtherSearch": "جرّب اسمًا أو فئة أخرى.",
+  "catalogEmpty": "الكتالوج فارغ.",
+  "clearSearch": "مسح البحث",
+  "ingredientCatalog": "مكوناتي",
+  "availableAi": "متوفر حسب الذكاء الاصطناعي",
+  "missingIngredient": "مكون غير متوفر",
+  "aiAvailabilityNotice": "التوفر حسب الذكاء الاصطناعي (تحقق من ثلاجتك).",
+  "recipeCount": "تم إنشاء {count} وصفة حسب محتويات ثلاجتك",
+  "@recipeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeIngredientCount": "{count} مكونات",
+  "@recipeIngredientCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiResultTitle": "لقد أعدّ طاهيك الذكي وصفات لك!",
+  "noRecipesHint": "أضف المكونات ثم حاول مجددًا."
+}

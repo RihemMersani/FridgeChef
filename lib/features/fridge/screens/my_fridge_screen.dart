@@ -2,10 +2,11 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/utils/ingredient_translator.dart';
+import '../../../l10n/app_localizations.dart';
 
 import '../../ingredients/models/ingredient.dart';
 import '../../ingredients/repositories/ingredient_repository.dart';
-
 import '../models/fridge_item.dart';
 import '../repositories/fridge_repository.dart';
 
@@ -17,9 +18,7 @@ class MyFridgeScreen extends StatefulWidget {
 }
 
 class _MyFridgeScreenState extends State<MyFridgeScreen> {
-  final FridgeRepository fridgeRepository =
-      FridgeRepository();
-
+  final FridgeRepository fridgeRepository = FridgeRepository();
   final IngredientRepository ingredientRepository =
       IngredientRepository();
 
@@ -31,64 +30,26 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
   @override
   void initState() {
     super.initState();
-
     fridgeStream = fridgeRepository.watchFridgeItems();
-
-    ingredientStream =
-        ingredientRepository.watchIngredients();
+    ingredientStream = ingredientRepository.watchIngredients();
   }
 
-  // -----------------------------------
-  // COULEURS SELON LE THÈME
-  // -----------------------------------
+  String get languageCode => Localizations.localeOf(context).languageCode;
 
-  bool getIsDarkMode(BuildContext context) {
-    return Theme.of(context).brightness == Brightness.dark;
+  String translateIngredient(String name) {
+    return IngredientTranslator.translate(name, languageCode);
   }
 
-  Color getBackgroundColor(BuildContext context) {
-    final theme = Theme.of(context);
-
-    return getIsDarkMode(context)
-        ? theme.scaffoldBackgroundColor
-        : AppColors.background;
+  String localizedText(String fr, String en, String ar) {
+    switch (languageCode) {
+      case 'en':
+        return en;
+      case 'ar':
+        return ar;
+      default:
+        return fr;
+    }
   }
-
-  Color getCardColor(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return getIsDarkMode(context)
-        ? colors.surface
-        : Colors.white;
-  }
-
-  Color getTextColor(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return getIsDarkMode(context)
-        ? colors.onSurface
-        : AppColors.textPrimary;
-  }
-
-  Color getSecondaryTextColor(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return getIsDarkMode(context)
-        ? colors.onSurfaceVariant
-        : Colors.grey.shade600;
-  }
-
-  Color getAccentColor(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
-    return getIsDarkMode(context)
-        ? colors.primary
-        : AppColors.primary;
-  }
-
-  // -----------------------------------
-  // FORMATAGE
-  // -----------------------------------
 
   String formatQuantity(double quantity) {
     return quantity == quantity.roundToDouble()
@@ -98,99 +59,106 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
 
   String formatUnit(String unit, double quantity) {
     if (unit == 'piece') {
+      if (languageCode == 'en') {
+        return quantity > 1 ? 'pieces' : 'piece';
+      }
+      if (languageCode == 'ar') {
+        return quantity > 1 ? 'قطع' : 'قطعة';
+      }
       return quantity > 1 ? 'pièces' : 'pièce';
     }
-
     return unit;
   }
 
-  // -----------------------------------
-  // MESSAGES
-  // -----------------------------------
+  Color backgroundColor(BuildContext context) {
+    final theme = Theme.of(context);
+    return theme.brightness == Brightness.dark
+        ? theme.scaffoldBackgroundColor
+        : AppColors.background;
+  }
 
-  void showMessage(
-    String message, {
-    bool error = false,
-  }) {
+  Color cardColor(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? Theme.of(context).colorScheme.surface
+        : Colors.white;
+  }
+
+  Color textColor(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? Theme.of(context).colorScheme.onSurface
+        : AppColors.textPrimary;
+  }
+
+  Color secondaryColor(BuildContext context) {
+    return Theme.of(context).colorScheme.onSurfaceVariant;
+  }
+
+  Color accentColor(BuildContext context) {
+    return Theme.of(context).brightness == Brightness.dark
+        ? Theme.of(context).colorScheme.primary
+        : AppColors.primary;
+  }
+
+  void showMessage(String message, {bool error = false}) {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(message),
-        backgroundColor: error
-            ? Colors.red.shade700
-            : Theme.of(context).colorScheme.primary,
+        backgroundColor:
+            error ? Colors.red.shade700 : accentColor(context),
         behavior: SnackBarBehavior.floating,
       ),
     );
   }
 
-  // -----------------------------------
-  // VALIDATION DE QUANTITÉ
-  // -----------------------------------
-
   String? validateQuantity(String? value) {
-    final rawValue = value?.trim() ?? '';
-
-    if (rawValue.isEmpty) {
-      return 'Veuillez saisir une quantité.';
-    }
-
     final quantity = double.tryParse(
-      rawValue.replaceAll(',', '.'),
+      (value ?? '').trim().replaceAll(',', '.'),
     );
 
-    if (quantity == null ||
-        !quantity.isFinite ||
-        quantity <= 0) {
-      return 'Veuillez saisir une quantité positive.';
+    if (quantity == null || !quantity.isFinite || quantity <= 0) {
+      return localizedText(
+        'Veuillez saisir une quantité positive.',
+        'Please enter a positive quantity.',
+        'يرجى إدخال كمية موجبة.',
+      );
     }
-
     return null;
   }
 
-  // -----------------------------------
-  // FORMULAIRE AJOUT / MODIFICATION
-  // -----------------------------------
-
+  // Formulaire d'ajout et de modification
   Future<FridgeItem?> showIngredientForm({
     required Ingredient ingredient,
     FridgeItem? existingItem,
   }) async {
-    final formKey = GlobalKey<FormState>();
-
     final controller = TextEditingController(
       text: existingItem == null
           ? '1'
           : formatQuantity(existingItem.quantity),
     );
 
+    final formKey = GlobalKey<FormState>();
     String unit = existingItem?.unit ?? 'piece';
+
+    final ingredientName = translateIngredient(ingredient.name);
+    final l10n = AppLocalizations.of(context)!;
 
     final result = await showDialog<FridgeItem>(
       context: context,
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            final accentColor = getAccentColor(context);
-
             return AlertDialog(
               title: Text(
-                existingItem == null
-                    ? 'Ajouter ${ingredient.name}'
-                    : 'Modifier ${ingredient.name}',
-                style: TextStyle(
-                  color: getTextColor(context),
-                  fontWeight: FontWeight.bold,
-                ),
+                '${existingItem == null ? l10n.addIngredient : l10n.edit} '
+                '$ingredientName',
               ),
-
               content: Form(
                 key: formKey,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Quantité
                     TextFormField(
                       controller: controller,
                       autofocus: true,
@@ -200,78 +168,61 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
                       ),
                       validator: validateQuantity,
                       decoration: InputDecoration(
-                        labelText: 'Quantité',
-                        prefixIcon: Icon(
-                          Icons.numbers,
-                          color: accentColor,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(12),
-                        ),
+                        labelText: l10n.quantity,
+                        border: const OutlineInputBorder(),
                       ),
                     ),
-
                     const SizedBox(height: 16),
-
-                    // Unité
                     DropdownButtonFormField<String>(
                       initialValue: unit,
                       decoration: InputDecoration(
-                        labelText: 'Unité',
-                        prefixIcon: Icon(
-                          Icons.scale_outlined,
-                          color: accentColor,
-                        ),
-                        border: OutlineInputBorder(
-                          borderRadius:
-                              BorderRadius.circular(12),
-                        ),
+                        labelText: l10n.unit,
+                        border: const OutlineInputBorder(),
                       ),
-                      items: const [
+                      items: [
                         DropdownMenuItem(
                           value: 'piece',
-                          child: Text('Pièce'),
+                          child: Text(
+                            localizedText('Pièce', 'Piece', 'قطعة'),
+                          ),
                         ),
                         DropdownMenuItem(
                           value: 'g',
-                          child: Text('Gramme (g)'),
+                          child: Text(
+                            localizedText('Gramme (g)', 'Gram (g)', 'غرام (g)'),
+                          ),
                         ),
                         DropdownMenuItem(
                           value: 'ml',
-                          child: Text('Millilitre (ml)'),
+                          child: Text(
+                            localizedText(
+                              'Millilitre (ml)',
+                              'Milliliter (ml)',
+                              'ملليلتر (ml)',
+                            ),
+                          ),
                         ),
                       ],
                       onChanged: (value) {
                         if (value != null) {
-                          setDialogState(() {
-                            unit = value;
-                          });
+                          setDialogState(() => unit = value);
                         }
                       },
                     ),
                   ],
                 ),
               ),
-
               actions: [
                 TextButton(
-                  onPressed: () {
-                    Navigator.pop(dialogContext);
-                  },
-                  child: const Text('Annuler'),
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(l10n.cancel),
                 ),
-
                 ElevatedButton(
                   onPressed: () {
-                    if (!formKey.currentState!.validate()) {
-                      return;
-                    }
+                    if (!formKey.currentState!.validate()) return;
 
                     final quantity = double.parse(
-                      controller.text
-                          .trim()
-                          .replaceAll(',', '.'),
+                      controller.text.trim().replaceAll(',', '.'),
                     );
 
                     Navigator.pop(
@@ -284,9 +235,7 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
                     );
                   },
                   child: Text(
-                    existingItem == null
-                        ? 'Ajouter'
-                        : 'Enregistrer',
+                    existingItem == null ? l10n.addIngredient : l10n.save,
                   ),
                 ),
               ],
@@ -296,58 +245,44 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
       },
     );
 
-    // Éviter la libération du contrôleur
-    // pendant l'animation de fermeture.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      Future<void>.delayed(
-        const Duration(milliseconds: 400),
-        controller.dispose,
-      );
-    });
+    // Attendre la fermeture de l'animation du dialogue.
+    Future<void>.delayed(
+      const Duration(milliseconds: 400),
+      controller.dispose,
+    );
 
     return result;
   }
 
-  // -----------------------------------
-  // AJOUTER UN INGRÉDIENT
-  // -----------------------------------
-
-  Future<void> addIngredient(
-    Ingredient ingredient,
-  ) async {
-    final item = await showIngredientForm(
-      ingredient: ingredient,
-    );
-
+  Future<void> addIngredient(Ingredient ingredient) async {
+    final item = await showIngredientForm(ingredient: ingredient);
     if (item == null || !mounted) return;
 
-    setState(() {
-      isSaving = true;
-    });
+    setState(() => isSaving = true);
 
     try {
       await fridgeRepository.addIngredient(item);
-
+      if (!mounted) return;
       showMessage(
-        '${ingredient.name} ajouté au frigo !',
+        localizedText(
+          '${translateIngredient(ingredient.name)} ajouté au frigo !',
+          '${translateIngredient(ingredient.name)} added to your fridge!',
+          'تمت إضافة ${translateIngredient(ingredient.name)} إلى الثلاجة!',
+        ),
       );
     } catch (e) {
       showMessage(
-        "Impossible d'ajouter cet ingrédient : $e",
+        localizedText(
+          "Impossible d'ajouter cet ingrédient.",
+          'Unable to add this ingredient.',
+          'تعذرت إضافة هذا المكون.',
+        ),
         error: true,
       );
     } finally {
-      if (mounted) {
-        setState(() {
-          isSaving = false;
-        });
-      }
+      if (mounted) setState(() => isSaving = false);
     }
   }
-
-  // -----------------------------------
-  // MODIFIER UN INGRÉDIENT
-  // -----------------------------------
 
   Future<void> editIngredient(
     Ingredient ingredient,
@@ -359,10 +294,7 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
     );
 
     if (updated == null || !mounted) return;
-
-    setState(() {
-      isSaving = true;
-    });
+    setState(() => isSaving = true);
 
     try {
       await fridgeRepository.updateIngredient(
@@ -371,109 +303,102 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
         unit: updated.unit,
       );
 
+      if (!mounted) return;
       showMessage(
-        '${ingredient.name} modifié !',
+        localizedText(
+          'Ingrédient modifié !',
+          'Ingredient updated!',
+          'تم تعديل المكون!',
+        ),
       );
     } catch (e) {
       showMessage(
-        'Impossible de modifier cet ingrédient : $e',
+        localizedText(
+          'Impossible de modifier cet ingrédient.',
+          'Unable to update this ingredient.',
+          'تعذر تعديل هذا المكون.',
+        ),
         error: true,
       );
     } finally {
-      if (mounted) {
-        setState(() {
-          isSaving = false;
-        });
-      }
+      if (mounted) setState(() => isSaving = false);
     }
   }
 
-  // -----------------------------------
-  // SUPPRIMER UN INGRÉDIENT
-  // -----------------------------------
+  Future<void> deleteIngredient(Ingredient ingredient) async {
+    final l10n = AppLocalizations.of(context)!;
+    final name = translateIngredient(ingredient.name);
 
-  Future<void> deleteIngredient(
-    Ingredient ingredient,
-  ) async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text(
+      builder: (dialogContext) => AlertDialog(
+        title: Text(
+          localizedText(
             'Supprimer cet ingrédient ?',
+            'Delete this ingredient?',
+            'هل تريد حذف هذا المكون؟',
           ),
-          content: Text(
-            'Voulez-vous retirer ${ingredient.name} '
-            'de votre frigo ?',
+        ),
+        content: Text(
+          localizedText(
+            'Voulez-vous retirer $name de votre frigo ?',
+            'Remove $name from your fridge?',
+            'هل تريد إزالة $name من ثلاجتك؟',
           ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, false);
-              },
-              child: const Text('Annuler'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.cancel),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(
+              l10n.delete,
+              style: const TextStyle(color: Colors.red),
             ),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, true);
-              },
-              child: const Text(
-                'Supprimer',
-                style: TextStyle(
-                  color: Colors.red,
-                ),
-              ),
-            ),
-          ],
-        );
-      },
+          ),
+        ],
+      ),
     );
 
     if (confirmed != true || !mounted) return;
-
-    setState(() {
-      isSaving = true;
-    });
+    setState(() => isSaving = true);
 
     try {
-      await fridgeRepository.deleteIngredient(
-        ingredient.id,
-      );
-
+      await fridgeRepository.deleteIngredient(ingredient.id);
+      if (!mounted) return;
       showMessage(
-        '${ingredient.name} supprimé du frigo.',
+        localizedText(
+          'Ingrédient supprimé du frigo.',
+          'Ingredient removed from your fridge.',
+          'تم حذف المكون من الثلاجة.',
+        ),
       );
     } catch (e) {
       showMessage(
-        'Impossible de supprimer cet ingrédient : $e',
+        localizedText(
+          'Impossible de supprimer cet ingrédient.',
+          'Unable to delete this ingredient.',
+          'تعذر حذف هذا المكون.',
+        ),
         error: true,
       );
     } finally {
-      if (mounted) {
-        setState(() {
-          isSaving = false;
-        });
-      }
+      if (mounted) setState(() => isSaving = false);
     }
   }
 
-  // -----------------------------------
-  // SÉLECTIONNER DEPUIS LE CATALOGUE
-  // -----------------------------------
-
+  // Choisir un ingrédient du catalogue
   void openIngredientSelector(
     List<Ingredient> ingredients,
     List<FridgeItem> fridgeItems,
   ) {
-    final existingIds = fridgeItems
-        .map((item) => item.ingredientId)
-        .toSet();
+    final existingIds =
+        fridgeItems.map((item) => item.ingredientId).toSet();
 
     final available = ingredients
-        .where(
-          (ingredient) =>
-              !existingIds.contains(ingredient.id),
-        )
+        .where((ingredient) => !existingIds.contains(ingredient.id))
         .toList();
 
     showModalBottomSheet<void>(
@@ -481,81 +406,60 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
       isScrollControlled: true,
       showDragHandle: true,
       builder: (sheetContext) {
-        final textColor = getTextColor(sheetContext);
-        final secondaryColor =
-            getSecondaryTextColor(sheetContext);
-        final accentColor =
-            getAccentColor(sheetContext);
-
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: SizedBox(
-              height:
-                  MediaQuery.sizeOf(sheetContext).height *
-                      0.55,
+              height: MediaQuery.sizeOf(sheetContext).height * 0.55,
               child: Column(
                 children: [
                   Text(
-                    'Choisir un ingrédient',
-                    style: TextStyle(
+                    localizedText(
+                      'Choisir un ingrédient',
+                      'Choose an ingredient',
+                      'اختر مكونًا',
+                    ),
+                    style: const TextStyle(
                       fontSize: 21,
                       fontWeight: FontWeight.bold,
-                      color: textColor,
                     ),
                   ),
-
                   const SizedBox(height: 16),
-
                   Expanded(
                     child: available.isEmpty
                         ? Center(
                             child: Text(
-                              'Tous les ingrédients sont déjà '
-                              'dans votre frigo.',
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: secondaryColor,
+                              localizedText(
+                                'Tous les ingrédients sont déjà dans votre frigo.',
+                                'All ingredients are already in your fridge.',
+                                'جميع المكونات موجودة بالفعل في ثلاجتك.',
                               ),
+                              textAlign: TextAlign.center,
                             ),
                           )
                         : ListView.builder(
                             itemCount: available.length,
                             itemBuilder: (context, index) {
-                              final ingredient =
-                                  available[index];
+                              final ingredient = available[index];
 
                               return ListTile(
                                 leading: Icon(
                                   Icons.eco_outlined,
-                                  color: accentColor,
+                                  color: accentColor(context),
                                 ),
                                 title: Text(
-                                  ingredient.name,
-                                  style: TextStyle(
-                                    color: textColor,
-                                    fontWeight:
-                                        FontWeight.w600,
-                                  ),
+                                  translateIngredient(ingredient.name),
                                 ),
                                 subtitle: Text(
-                                  ingredient.category,
-                                  style: TextStyle(
-                                    color: secondaryColor,
+                                  IngredientTranslator.translateCategory(
+                                    ingredient.category,
+                                    languageCode,
                                   ),
                                 ),
-                                trailing: Icon(
-                                  Icons.add_circle_outline,
-                                  color: accentColor,
-                                ),
+                                trailing: const Icon(Icons.add),
                                 onTap: () {
-                                  Navigator.pop(
-                                    sheetContext,
-                                  );
-
-                                  addIngredient(
-                                    ingredient,
-                                  );
+                                  Navigator.pop(sheetContext);
+                                  addIngredient(ingredient);
                                 },
                               );
                             },
@@ -570,93 +474,53 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
     );
   }
 
-  // -----------------------------------
-  // INTERFACE PRINCIPALE
-  // -----------------------------------
-
   @override
   Widget build(BuildContext context) {
-    final backgroundColor =
-        getBackgroundColor(context);
+    final l10n = AppLocalizations.of(context)!;
 
-    final cardColor = getCardColor(context);
-
-    final textColor = getTextColor(context);
-
-    final secondaryTextColor =
-        getSecondaryTextColor(context);
-
-    final accentColor =
-        getAccentColor(context);
+    final primary = accentColor(context);
+    final foreground = textColor(context);
+    final secondary = secondaryColor(context);
 
     return Scaffold(
-      backgroundColor: backgroundColor,
-
+      backgroundColor: backgroundColor(context),
       appBar: AppBar(
         title: Text(
-          'Mon Frigo',
+          l10n.myFridge,
           style: TextStyle(
-            color: accentColor,
+            color: primary,
             fontWeight: FontWeight.bold,
           ),
         ),
       ),
-
       body: StreamBuilder<List<Ingredient>>(
         stream: ingredientStream,
         builder: (context, ingredientSnapshot) {
           return StreamBuilder<List<FridgeItem>>(
             stream: fridgeStream,
             builder: (context, fridgeSnapshot) {
-              // -----------------------------------
-              // ERREUR FIREBASE
-              // -----------------------------------
-
               if (ingredientSnapshot.hasError ||
                   fridgeSnapshot.hasError) {
                 return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Icon(
-                          Icons.error_outline,
-                          size: 48,
-                          color: Colors.red,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          'Erreur de chargement Firebase.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: textColor,
-                          ),
-                        ),
-                      ],
+                  child: Text(
+                    localizedText(
+                      'Erreur de chargement Firebase.',
+                      'Firebase loading error.',
+                      'حدث خطأ أثناء تحميل البيانات.',
                     ),
                   ),
                 );
               }
 
-              // -----------------------------------
-              // CHARGEMENT
-              // -----------------------------------
-
               if (!ingredientSnapshot.hasData ||
                   !fridgeSnapshot.hasData) {
                 return Center(
-                  child: CircularProgressIndicator(
-                    color: accentColor,
-                  ),
+                  child: CircularProgressIndicator(color: primary),
                 );
               }
 
-              final ingredients =
-                  ingredientSnapshot.data!;
-
-              final fridgeItems =
-                  fridgeSnapshot.data!;
+              final ingredients = ingredientSnapshot.data!;
+              final fridgeItems = fridgeSnapshot.data!;
 
               final ingredientMap = {
                 for (final ingredient in ingredients)
@@ -665,15 +529,9 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
 
               return Center(
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(
-                    maxWidth: 550,
-                  ),
+                  constraints: const BoxConstraints(maxWidth: 550),
                   child: Column(
                     children: [
-                      // -----------------------------------
-                      // EN-TÊTE ET BOUTON AJOUT
-                      // -----------------------------------
-
                       Padding(
                         padding: const EdgeInsets.all(20),
                         child: Column(
@@ -681,224 +539,135 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
                               CrossAxisAlignment.stretch,
                           children: [
                             Text(
-                              '${fridgeItems.length} '
-                              'ingrédient(s) dans mon frigo',
+                              localizedText(
+                                '${fridgeItems.length} ingrédient(s) dans mon frigo',
+                                '${fridgeItems.length} ingredient(s) in my fridge',
+                                '${fridgeItems.length} مكونات في ثلاجتي',
+                              ),
                               style: TextStyle(
                                 fontSize: 18,
-                                fontWeight:
-                                    FontWeight.bold,
-                                color: textColor,
+                                fontWeight: FontWeight.bold,
+                                color: foreground,
                               ),
                             ),
-
                             const SizedBox(height: 16),
-
                             SizedBox(
                               height: 52,
                               child: ElevatedButton.icon(
                                 onPressed: isSaving
                                     ? null
-                                    : () {
-                                        openIngredientSelector(
+                                    : () => openIngredientSelector(
                                           ingredients,
                                           fridgeItems,
-                                        );
-                                      },
-                                icon: const Icon(
-                                  Icons.add,
-                                ),
-                                label: const Text(
-                                  'Ajouter un ingrédient',
-                                ),
+                                        ),
+                                icon: const Icon(Icons.add),
+                                label: Text(l10n.addIngredient),
                               ),
                             ),
                           ],
                         ),
                       ),
-
-                      // -----------------------------------
-                      // INDICATEUR SAUVEGARDE
-                      // -----------------------------------
-
                       if (isSaving)
-                        LinearProgressIndicator(
-                          color: accentColor,
-                        ),
-
-                      // -----------------------------------
-                      // LISTE DES INGRÉDIENTS
-                      // -----------------------------------
-
+                        LinearProgressIndicator(color: primary),
                       Expanded(
                         child: fridgeItems.isEmpty
                             ? Center(
-                                child: Column(
-                                  mainAxisSize:
-                                      MainAxisSize.min,
-                                  children: [
-                                    Icon(
-                                      Icons.kitchen_outlined,
-                                      size: 65,
-                                      color: accentColor,
-                                    ),
-                                    const SizedBox(
-                                      height: 16,
-                                    ),
-                                    Text(
-                                      'Votre frigo est vide !',
-                                      style: TextStyle(
-                                        fontSize: 18,
-                                        fontWeight:
-                                            FontWeight.w600,
-                                        color: textColor,
-                                      ),
-                                    ),
-                                    const SizedBox(
-                                      height: 8,
-                                    ),
-                                    Text(
-                                      'Ajoutez votre premier '
-                                      'ingrédient.',
-                                      style: TextStyle(
-                                        color:
-                                            secondaryTextColor,
-                                      ),
-                                    ),
-                                  ],
+                                child: Text(
+                                  l10n.emptyFridge,
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    color: foreground,
+                                  ),
                                 ),
                               )
                             : ListView.builder(
-                                padding:
-                                    const EdgeInsets.symmetric(
+                                padding: const EdgeInsets.symmetric(
                                   horizontal: 20,
                                 ),
-                                itemCount:
-                                    fridgeItems.length,
-                                itemBuilder:
-                                    (context, index) {
-                                  final item =
-                                      fridgeItems[index];
+                                itemCount: fridgeItems.length,
+                                itemBuilder: (context, index) {
+                                  final item = fridgeItems[index];
 
                                   final ingredient =
-                                      ingredientMap[
-                                          item.ingredientId] ??
+                                      ingredientMap[item.ingredientId] ??
                                           Ingredient(
-                                            id: item
-                                                .ingredientId,
-                                            name: item
-                                                .ingredientId,
+                                            id: item.ingredientId,
+                                            name: item.ingredientId,
                                             category: '',
                                             imageUrl: '',
                                           );
 
                                   return Card(
-                                    color: cardColor,
-                                    margin:
-                                        const EdgeInsets.only(
+                                    color: cardColor(context),
+                                    margin: const EdgeInsets.only(
                                       bottom: 12,
                                     ),
-                                    shape:
-                                        RoundedRectangleBorder(
+                                    shape: RoundedRectangleBorder(
                                       borderRadius:
-                                          BorderRadius.circular(
-                                        16,
-                                      ),
+                                          BorderRadius.circular(16),
                                     ),
                                     child: Padding(
-                                      padding:
-                                          const EdgeInsets.all(
-                                        8,
-                                      ),
+                                      padding: const EdgeInsets.all(8),
                                       child: Row(
                                         children: [
                                           Padding(
                                             padding:
-                                                const EdgeInsets.all(
-                                              8,
-                                            ),
+                                                const EdgeInsets.all(8),
                                             child: Icon(
-                                              Icons
-                                                  .kitchen_outlined,
-                                              color:
-                                                  accentColor,
+                                              Icons.kitchen_outlined,
+                                              color: primary,
                                             ),
                                           ),
-
                                           Expanded(
                                             child: Column(
                                               crossAxisAlignment:
-                                                  CrossAxisAlignment
-                                                      .start,
+                                                  CrossAxisAlignment.start,
                                               children: [
                                                 Text(
-                                                  ingredient
-                                                      .name,
-                                                  style:
-                                                      TextStyle(
-                                                    fontSize:
-                                                        16,
+                                                  translateIngredient(
+                                                    ingredient.name,
+                                                  ),
+                                                  style: TextStyle(
+                                                    fontSize: 16,
                                                     fontWeight:
-                                                        FontWeight
-                                                            .bold,
-                                                    color:
-                                                        textColor,
+                                                        FontWeight.bold,
+                                                    color: foreground,
                                                   ),
                                                 ),
-
-                                                const SizedBox(
-                                                  height: 4,
-                                                ),
-
+                                                const SizedBox(height: 4),
                                                 Text(
                                                   '${formatQuantity(item.quantity)} '
                                                   '${formatUnit(item.unit, item.quantity)}',
-                                                  style:
-                                                      TextStyle(
-                                                    color:
-                                                        secondaryTextColor,
+                                                  style: TextStyle(
+                                                    color: secondary,
                                                   ),
                                                 ),
                                               ],
                                             ),
                                           ),
-
                                           IconButton(
-                                            tooltip:
-                                                'Modifier',
-                                            onPressed:
-                                                isSaving
-                                                    ? null
-                                                    : () {
-                                                        editIngredient(
-                                                          ingredient,
-                                                          item,
-                                                        );
-                                                      },
+                                            tooltip: l10n.edit,
+                                            onPressed: isSaving
+                                                ? null
+                                                : () => editIngredient(
+                                                      ingredient,
+                                                      item,
+                                                    ),
                                             icon: Icon(
-                                              Icons
-                                                  .edit_outlined,
-                                              color:
-                                                  accentColor,
+                                              Icons.edit_outlined,
+                                              color: primary,
                                             ),
                                           ),
-
                                           IconButton(
-                                            tooltip:
-                                                'Supprimer',
-                                            onPressed:
-                                                isSaving
-                                                    ? null
-                                                    : () {
-                                                        deleteIngredient(
-                                                          ingredient,
-                                                        );
-                                                      },
-                                            icon:
-                                                const Icon(
-                                              Icons
-                                                  .delete_outline,
-                                              color:
-                                                  Colors.red,
+                                            tooltip: l10n.delete,
+                                            onPressed: isSaving
+                                                ? null
+                                                : () => deleteIngredient(
+                                                      ingredient,
+                                                    ),
+                                            icon: const Icon(
+                                              Icons.delete_outline,
+                                              color: Colors.red,
                                             ),
                                           ),
                                         ],

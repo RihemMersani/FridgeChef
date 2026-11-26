@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'firebase_options.dart';
@@ -13,29 +14,27 @@ import 'firebase_options.dart';
 import 'core/theme/app_theme.dart';
 import 'core/providers/app_provider.dart';
 
+import 'l10n/app_localizations.dart';
+
 import 'features/auth/screens/login_screen.dart';
 import 'features/home/screens/home_screen.dart';
+
+// =========================================
+// INITIALISATION DE FRIDGECHEF
+// =========================================
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // ---------------------------------------
-  // 1. INITIALISER FIREBASE
-  // ---------------------------------------
-
+  // 1. Initialiser Firebase.
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
 
   debugPrint('FridgeChef : Firebase initialisé.');
 
-  // ---------------------------------------
-  // 2. FIREBASE APP CHECK
-  // ---------------------------------------
-
-  // Fournisseur Debug uniquement pour
-  // le développement Flutter Web sur localhost.
-
+  // 2. Activer App Check pour le développement Web.
+  // Ne pas utiliser le fournisseur Debug en production.
   if (kIsWeb && kDebugMode) {
     await FirebaseAppCheck.instance.activate(
       providerWeb: WebDebugProvider(),
@@ -46,25 +45,26 @@ Future<void> main() async {
     );
   }
 
-  // ---------------------------------------
-  // 3. INITIALISER APP PROVIDER
-  // ---------------------------------------
-
+  // 3. Initialiser Provider.
   final appProvider = AppProvider();
 
-  // Restaurer le thème sauvegardé avant
-  // d'afficher l'application.
+  // Restaurer le thème enregistré.
   await appProvider.loadTheme();
+
+  // Restaurer la langue enregistrée.
+  await appProvider.loadLanguage();
 
   debugPrint(
     'FridgeChef : thème chargé : '
     '${appProvider.themeMode.name}',
   );
 
-  // ---------------------------------------
-  // 4. LANCER L'APPLICATION
-  // ---------------------------------------
+  debugPrint(
+    'FridgeChef : langue chargée : '
+    '${appProvider.languageCode}',
+  );
 
+  // 4. Démarrer l'application.
   runApp(
     ChangeNotifierProvider<AppProvider>.value(
       value: appProvider,
@@ -82,12 +82,10 @@ class FridgeChefApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Écouter les modifications de AppProvider.
     final appProvider = context.watch<AppProvider>();
 
     return MaterialApp(
       title: 'FridgeChef',
-
       debugShowCheckedModeBanner: false,
 
       // -----------------------------------
@@ -108,13 +106,22 @@ class FridgeChefApp extends StatelessWidget {
       themeMode: appProvider.themeMode,
 
       // -----------------------------------
-      // LANGUE
+      // INTERNATIONALISATION
       // -----------------------------------
 
-      // Les traductions FR / EN / AR
-      // et le support RTL seront ajoutés
-      // dans une prochaine étape.
       locale: appProvider.locale,
+
+      localizationsDelegates: const [
+        AppLocalizations.delegate,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
+      ],
+
+      supportedLocales: AppLocalizations.supportedLocales,
+
+      // Flutter applique automatiquement le RTL
+      // lorsque la locale active est l'arabe.
 
       // -----------------------------------
       // AUTHENTIFICATION
@@ -137,10 +144,7 @@ class AuthWrapper extends StatelessWidget {
     return StreamBuilder<User?>(
       stream: FirebaseAuth.instance.authStateChanges(),
       builder: (context, snapshot) {
-        // -----------------------------------
-        // CHARGEMENT AUTHENTIFICATION
-        // -----------------------------------
-
+        // Chargement de la session.
         if (snapshot.connectionState ==
             ConnectionState.waiting) {
           return const Scaffold(
@@ -150,10 +154,7 @@ class AuthWrapper extends StatelessWidget {
           );
         }
 
-        // -----------------------------------
-        // ERREUR AUTHENTIFICATION
-        // -----------------------------------
-
+        // Erreur de vérification de la session.
         if (snapshot.hasError) {
           return const Scaffold(
             body: Center(
@@ -169,18 +170,12 @@ class AuthWrapper extends StatelessWidget {
           );
         }
 
-        // -----------------------------------
-        // UTILISATEUR CONNECTÉ
-        // -----------------------------------
-
+        // Utilisateur connecté.
         if (snapshot.hasData) {
           return const HomeScreen();
         }
 
-        // -----------------------------------
-        // UTILISATEUR NON CONNECTÉ
-        // -----------------------------------
-
+        // Utilisateur non connecté.
         return const LoginScreen();
       },
     );

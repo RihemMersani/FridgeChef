@@ -1,0 +1,201 @@
+{
+  "@@locale": "en",
+  "appName": "FridgeChef",
+  "appTagline": "Cook with what you have!",
+  "welcomeBack": "Welcome back!",
+  "loginSubtitle": "Sign in to discover your recipes.",
+  "email": "Email address",
+  "password": "Password",
+  "login": "Sign in",
+  "continueWithGoogle": "Continue with Google",
+  "or": "OR",
+  "noAccount": "Don't have an account?",
+  "register": "Sign up",
+  "logout": "Sign out",
+  "welcomeChef": "Hello {name}!",
+  "@welcomeChef": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSubtitle": "Welcome to your smart kitchen.",
+  "myFridge": "My Fridge",
+  "fridgeDescription": "Manage your ingredients and discover what you can cook.",
+  "openFridge": "Open my fridge",
+  "ingredients": "Ingredients",
+  "viewIngredients": "Browse ingredients",
+  "searchIngredient": "Search for an ingredient...",
+  "addIngredient": "Add an ingredient",
+  "quantity": "Quantity",
+  "unit": "Unit",
+  "edit": "Edit",
+  "delete": "Delete",
+  "cancel": "Cancel",
+  "save": "Save",
+  "aiChef": "Your AI Chef",
+  "aiDescription": "Gemini analyzes your fridge and suggests personalized recipes.",
+  "generateRecipes": "Generate recipes with AI",
+  "generating": "Generating...",
+  "aiRecipes": "My AI Recipes",
+  "viewRecipe": "View recipe",
+  "requiredIngredients": "Required ingredients",
+  "preparation": "Preparation",
+  "finish": "Done",
+  "settings": "Settings",
+  "language": "Language",
+  "lightMode": "Light mode",
+  "darkMode": "Dark mode",
+  "noIngredients": "No ingredients found.",
+  "emptyFridge": "Your fridge is empty!",
+  "noRecipes": "No recipes generated.",
+  "loading": "Loading...",
+  "error": "An error occurred.",
+  "fullName": "Full name",
+  "confirmPassword": "Confirm password",
+  "alreadyAccount": "Already have an account?",
+  "registerSubtitle": "Create your account to get started.",
+  "createAccount": "Create account",
+  "requiredField": "This field is required.",
+  "invalidEmail": "Enter a valid email address.",
+  "passwordRequired": "Enter your password.",
+  "passwordTooShort": "Password must be at least 6 characters.",
+  "passwordMismatch": "Passwords do not match.",
+  "loginSuccess": "Successfully signed in!",
+  "registerSuccess": "Account created successfully!",
+  "authBadCredentials": "Incorrect email or password.",
+  "authEmailUsed": "This email address is already in use.",
+  "authWeakPassword": "Password is too weak.",
+  "authDisabled": "This account is disabled.",
+  "authTooMany": "Too many attempts. Try again later.",
+  "authNetwork": "Check your internet connection.",
+  "authPopupBlocked": "Allow pop-ups in Chrome.",
+  "authMethodDisabled": "This sign-in method is disabled.",
+  "authDifferentProvider": "This account uses another sign-in method.",
+  "authUnauthorizedDomain": "This domain is not authorized by Firebase.",
+  "firebaseError": "Firebase error",
+  "genericFailure": "An unexpected error occurred.",
+  "showPassword": "Show password",
+  "hidePassword": "Hide password",
+  "fridgeCount": "{count} ingredient(s) in my fridge",
+  "@fridgeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chooseIngredient": "Choose an ingredient",
+  "allIngredientsAdded": "All ingredients are already in your fridge.",
+  "addNamedIngredient": "Add {name}",
+  "@addNamedIngredient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editNamedIngredient": "Edit {name}",
+  "@editNamedIngredient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientAdded": "{name} added to your fridge!",
+  "@ingredientAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientUpdated": "{name} updated!",
+  "@ingredientUpdated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientDeleted": "{name} removed from your fridge.",
+  "@ingredientDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteIngredientTitle": "Delete this ingredient?",
+  "deleteIngredientQuestion": "Remove {name} from the fridge?",
+  "@deleteIngredientQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quantityPositive": "Enter a positive quantity.",
+  "quantityMissing": "Enter a quantity.",
+  "piece": "Piece",
+  "gram": "Gram (g)",
+  "milliliter": "Milliliter (ml)",
+  "piecesUnit": "{count} pieces",
+  "@piecesUnit": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "singlePieceUnit": "{count} piece",
+  "@singlePieceUnit": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "fridgeLoadError": "Failed to load Firebase data.",
+  "fridgeEmptyHint": "Add your first ingredient.",
+  "operationFailure": "Operation failed. Please try again.",
+  "ingredientCount": "{shown} ingredient(s) shown out of {total}",
+  "@ingredientCount": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "noSearchResults": "No ingredients found.",
+  "tryOtherSearch": "Try another name or category.",
+  "catalogEmpty": "The catalog is empty.",
+  "clearSearch": "Clear search",
+  "ingredientCatalog": "My ingredients",
+  "availableAi": "Marked available",
+  "missingIngredient": "Missing ingredient",
+  "aiAvailabilityNotice": "Availability reported by AI (check against your fridge).",
+  "recipeCount": "{count} recipe(s) generated for your fridge",
+  "@recipeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeIngredientCount": "{count} ingredients",
+  "@recipeIngredientCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiResultTitle": "Your AI Chef has cooked for you!",
+  "noRecipesHint": "Add ingredients and try again."
+}

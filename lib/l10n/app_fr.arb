@@ -1,0 +1,201 @@
+{
+  "@@locale": "fr",
+  "appName": "FridgeChef",
+  "appTagline": "Cuisinez avec ce que vous avez !",
+  "welcomeBack": "Bon retour !",
+  "loginSubtitle": "Connectez-vous pour découvrir vos recettes.",
+  "email": "Adresse e-mail",
+  "password": "Mot de passe",
+  "login": "Se connecter",
+  "continueWithGoogle": "Continuer avec Google",
+  "or": "OU",
+  "noAccount": "Pas encore de compte ?",
+  "register": "S'inscrire",
+  "logout": "Se déconnecter",
+  "welcomeChef": "Bonjour {name} !",
+  "@welcomeChef": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "homeSubtitle": "Bienvenue dans votre cuisine intelligente.",
+  "myFridge": "Mon Frigo",
+  "fridgeDescription": "Gérez vos ingrédients et découvrez ce que vous pouvez cuisiner.",
+  "openFridge": "Ouvrir mon frigo",
+  "ingredients": "Ingrédients",
+  "viewIngredients": "Voir les ingrédients",
+  "searchIngredient": "Rechercher un ingrédient...",
+  "addIngredient": "Ajouter un ingrédient",
+  "quantity": "Quantité",
+  "unit": "Unité",
+  "edit": "Modifier",
+  "delete": "Supprimer",
+  "cancel": "Annuler",
+  "save": "Enregistrer",
+  "aiChef": "Votre Chef IA",
+  "aiDescription": "Gemini analyse votre frigo et vous propose des recettes personnalisées.",
+  "generateRecipes": "Générer mes recettes avec IA",
+  "generating": "Génération en cours...",
+  "aiRecipes": "Mes recettes IA",
+  "viewRecipe": "Voir la recette",
+  "requiredIngredients": "Ingrédients nécessaires",
+  "preparation": "Préparation",
+  "finish": "Terminer",
+  "settings": "Paramètres",
+  "language": "Langue",
+  "lightMode": "Mode clair",
+  "darkMode": "Mode sombre",
+  "noIngredients": "Aucun ingrédient trouvé.",
+  "emptyFridge": "Votre frigo est vide !",
+  "noRecipes": "Aucune recette générée.",
+  "loading": "Chargement...",
+  "error": "Une erreur est survenue.",
+  "fullName": "Nom complet",
+  "confirmPassword": "Confirmer le mot de passe",
+  "alreadyAccount": "Déjà un compte ?",
+  "registerSubtitle": "Créez votre compte pour commencer.",
+  "createAccount": "Créer mon compte",
+  "requiredField": "Ce champ est obligatoire.",
+  "invalidEmail": "Veuillez saisir une adresse e-mail valide.",
+  "passwordRequired": "Veuillez saisir votre mot de passe.",
+  "passwordTooShort": "Le mot de passe doit contenir au moins 6 caractères.",
+  "passwordMismatch": "Les mots de passe ne correspondent pas.",
+  "loginSuccess": "Connexion réussie !",
+  "registerSuccess": "Compte créé avec succès !",
+  "authBadCredentials": "Email ou mot de passe incorrect.",
+  "authEmailUsed": "Cette adresse e-mail est déjà utilisée.",
+  "authWeakPassword": "Mot de passe trop faible.",
+  "authDisabled": "Ce compte est désactivé.",
+  "authTooMany": "Trop de tentatives. Réessayez plus tard.",
+  "authNetwork": "Vérifiez votre connexion Internet.",
+  "authPopupBlocked": "Autorisez les fenêtres pop-up dans Chrome.",
+  "authMethodDisabled": "Cette méthode de connexion est désactivée.",
+  "authDifferentProvider": "Ce compte utilise une autre méthode de connexion.",
+  "authUnauthorizedDomain": "Ce domaine n’est pas autorisé par Firebase.",
+  "firebaseError": "Erreur Firebase",
+  "genericFailure": "Une erreur inattendue est survenue.",
+  "showPassword": "Afficher le mot de passe",
+  "hidePassword": "Masquer le mot de passe",
+  "fridgeCount": "{count} ingrédient(s) dans mon frigo",
+  "@fridgeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chooseIngredient": "Choisir un ingrédient",
+  "allIngredientsAdded": "Tous les ingrédients sont déjà dans votre frigo.",
+  "addNamedIngredient": "Ajouter {name}",
+  "@addNamedIngredient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "editNamedIngredient": "Modifier {name}",
+  "@editNamedIngredient": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientAdded": "{name} ajouté au frigo !",
+  "@ingredientAdded": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientUpdated": "{name} modifié !",
+  "@ingredientUpdated": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "ingredientDeleted": "{name} supprimé du frigo.",
+  "@ingredientDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "deleteIngredientTitle": "Supprimer cet ingrédient ?",
+  "deleteIngredientQuestion": "Retirer {name} du frigo ?",
+  "@deleteIngredientQuestion": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "quantityPositive": "Veuillez saisir une quantité positive.",
+  "quantityMissing": "Veuillez saisir une quantité.",
+  "piece": "Pièce",
+  "gram": "Gramme (g)",
+  "milliliter": "Millilitre (ml)",
+  "piecesUnit": "{count} pièces",
+  "@piecesUnit": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "singlePieceUnit": "{count} pièce",
+  "@singlePieceUnit": {
+    "placeholders": {
+      "count": {
+        "type": "String"
+      }
+    }
+  },
+  "fridgeLoadError": "Erreur de chargement Firebase.",
+  "fridgeEmptyHint": "Ajoutez votre premier ingrédient.",
+  "operationFailure": "Opération impossible. Veuillez réessayer.",
+  "ingredientCount": "{shown} ingrédient(s) affiché(s) sur {total}",
+  "@ingredientCount": {
+    "placeholders": {
+      "shown": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "noSearchResults": "Aucun ingrédient trouvé.",
+  "tryOtherSearch": "Essayez un autre nom ou une autre catégorie.",
+  "catalogEmpty": "Le catalogue est vide.",
+  "clearSearch": "Effacer la recherche",
+  "ingredientCatalog": "Mes ingrédients",
+  "availableAi": "Indiqué disponible",
+  "missingIngredient": "Ingrédient manquant",
+  "aiAvailabilityNotice": "Disponibilité indiquée par l’IA (à vérifier avec votre frigo).",
+  "recipeCount": "{count} recette(s) générée(s) selon votre frigo",
+  "@recipeCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "recipeIngredientCount": "{count} ingrédients",
+  "@recipeIngredientCount": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "aiResultTitle": "Votre Chef IA a cuisiné pour vous !",
+  "noRecipesHint": "Ajoutez des ingrédients et réessayez."
+}
