@@ -1,13 +1,20 @@
 
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:provider/provider.dart';
 
 import '../../../core/constants/app_colors.dart';
+import '../../../core/providers/app_provider.dart';
+
 import '../../ingredients/screens/ingredients_screen.dart';
 import '../../ingredients/repositories/ingredient_repository.dart';
+
 import '../../fridge/screens/my_fridge_screen.dart';
 import '../../fridge/repositories/fridge_repository.dart';
+
 import '../../recipes/services/recipe_ai_service.dart';
+import '../../recipes/models/generated_recipe.dart';
+import '../../recipes/screens/generated_recipes_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -17,16 +24,18 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  final FridgeRepository fridgeRepository =
-      FridgeRepository();
+  final FridgeRepository fridgeRepository = FridgeRepository();
 
   final IngredientRepository ingredientRepository =
       IngredientRepository();
 
-  final RecipeAIService recipeAIService =
-      RecipeAIService();
+  final RecipeAIService recipeAIService = RecipeAIService();
 
   bool isGenerating = false;
+
+  // -----------------------------------
+  // DÉCONNEXION
+  // -----------------------------------
 
   Future<void> logout() async {
     try {
@@ -36,19 +45,21 @@ class _HomeScreenState extends State<HomeScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Impossible de se déconnecter.',
-          ),
+          content: Text('Impossible de se déconnecter.'),
         ),
       );
     }
   }
 
+  // -----------------------------------
+  // NAVIGATION
+  // -----------------------------------
+
   void openMyFridge() {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => const MyFridgeScreen(),
+        builder: (_) => const MyFridgeScreen(),
       ),
     );
   }
@@ -57,20 +68,25 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => const IngredientsScreen(),
+        builder: (_) => const IngredientsScreen(),
       ),
     );
   }
 
-  String formatQuantity(double quantity) {
-    if (quantity == quantity.roundToDouble()) {
-      return quantity.toInt().toString();
-    }
+  // -----------------------------------
+  // FORMATAGE DES QUANTITÉS
+  // -----------------------------------
 
-    return quantity.toString();
+  String formatQuantity(double quantity) {
+    return quantity == quantity.roundToDouble()
+        ? quantity.toInt().toString()
+        : quantity.toString();
   }
 
-  // Génération réelle de recettes avec Gemini AI
+  // -----------------------------------
+  // GÉNÉRATION DES RECETTES AVEC GEMINI
+  // -----------------------------------
+
   Future<void> generateRecipesWithAI() async {
     if (isGenerating) return;
 
@@ -79,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
     });
 
     try {
-      // 1. Récupérer le frigo personnel
+      // 1. Lire le frigo de l'utilisateur connecté
       final fridgeItems =
           await fridgeRepository.getFridgeItems();
 
@@ -89,31 +105,30 @@ class _HomeScreenState extends State<HomeScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'Votre frigo est vide ! '
-              'Ajoutez des ingrédients avant de générer.',
+              'Votre frigo est vide ! Ajoutez des ingrédients.',
             ),
           ),
         );
+
         return;
       }
 
-      // 2. Récupérer le catalogue des ingrédients
+      // 2. Lire le catalogue Firestore
       final ingredients =
           await ingredientRepository.getIngredients();
 
-      final ingredientMap = {
+      final ingredientNames = {
         for (final ingredient in ingredients)
           ingredient.id: ingredient.name,
       };
 
-      // 3. Préparer les ingrédients et quantités
+      // 3. Construire la liste destinée à Gemini
       final availableIngredients = fridgeItems.map((item) {
         final name =
-            ingredientMap[item.ingredientId] ??
-            item.ingredientId;
+            ingredientNames[item.ingredientId] ??
+                item.ingredientId;
 
-        return '$name : '
-            '${formatQuantity(item.quantity)} '
+        return '$name : ${formatQuantity(item.quantity)} '
             '${item.unit}';
       }).toList();
 
@@ -122,59 +137,34 @@ class _HomeScreenState extends State<HomeScreen> {
         'ingrédients envoyés à Gemini.',
       );
 
-      // 4. Appeler Gemini via Firebase AI Logic
-      final generatedRecipes =
+      // 4. Générer les recettes
+      final jsonResponse =
           await recipeAIService.generateRecipes(
         availableIngredients,
       );
 
+      // 5. Convertir le JSON en objets Dart
+      final generatedRecipes =
+          GeneratedRecipe.fromGeminiResponse(jsonResponse);
+
       if (!mounted) return;
 
-      // 5. Afficher le résultat brut pour ce premier test
-      await showDialog<void>(
-        context: context,
-        builder: (dialogContext) {
-          return AlertDialog(
-            title: const Row(
-              children: [
-                Icon(
-                  Icons.auto_awesome,
-                  color: AppColors.primary,
-                ),
-                SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'Recettes générées !',
-                    style: TextStyle(fontSize: 20),
-                  ),
-                ),
-              ],
-            ),
-            content: SizedBox(
-              width: 480,
-              child: SingleChildScrollView(
-                child: SelectableText(
-                  generatedRecipes,
-                  style: const TextStyle(
-                    fontSize: 13,
-                    height: 1.5,
-                  ),
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(dialogContext);
-                },
-                child: const Text('Fermer'),
-              ),
-            ],
-          );
-        },
+      debugPrint(
+        'FridgeChef : ${generatedRecipes.length} '
+        'recettes générées.',
+      );
+
+      // 6. Ouvrir la page des recettes
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => GeneratedRecipesScreen(
+            recipes: generatedRecipes,
+          ),
+        ),
       );
     } catch (e) {
-      debugPrint('Erreur Gemini AI : $e');
+      debugPrint('Erreur FridgeChef AI : $e');
 
       if (!mounted) return;
 
@@ -184,9 +174,7 @@ class _HomeScreenState extends State<HomeScreen> {
           return AlertDialog(
             title: const Text('Erreur Gemini AI'),
             content: SingleChildScrollView(
-              child: SelectableText(
-                e.toString(),
-              ),
+              child: SelectableText(e.toString()),
             ),
             actions: [
               TextButton(
@@ -208,37 +196,95 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  // -----------------------------------
+  // INTERFACE
+  // -----------------------------------
+
   @override
   Widget build(BuildContext context) {
     final user = FirebaseAuth.instance.currentUser;
 
-    final name =
-        user?.displayName?.trim().isNotEmpty == true
-            ? user!.displayName!.trim()
-            : 'Chef';
+    final name = user?.displayName?.trim().isNotEmpty == true
+        ? user!.displayName!.trim()
+        : 'Chef';
+
+    // Provider écoute les changements du thème.
+    final appProvider = context.watch<AppProvider>();
+
+    final isDarkMode = appProvider.isDarkMode;
+
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    // Couleurs compatibles avec les deux thèmes.
+    final backgroundColor = isDarkMode
+        ? theme.scaffoldBackgroundColor
+        : AppColors.background;
+
+    final cardColor = isDarkMode
+        ? colors.surface
+        : Colors.white;
+
+    final mainTextColor = isDarkMode
+        ? colors.onSurface
+        : AppColors.textPrimary;
+
+    final secondaryTextColor = isDarkMode
+        ? colors.onSurfaceVariant
+        : Colors.grey.shade600;
+
+    final accentColor = isDarkMode
+        ? colors.primary
+        : AppColors.primary;
 
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: backgroundColor,
+
+      // -----------------------------------
+      // BARRE SUPÉRIEURE
+      // -----------------------------------
 
       appBar: AppBar(
-        title: const Text(
+        title: Text(
           'FridgeChef',
           style: TextStyle(
-            color: AppColors.primary,
+            color: accentColor,
             fontWeight: FontWeight.bold,
           ),
         ),
+
         actions: [
+          // Bouton thème clair/sombre
+          IconButton(
+            tooltip: isDarkMode
+                ? 'Activer le mode clair'
+                : 'Activer le mode sombre',
+            onPressed: () {
+              context.read<AppProvider>().toggleTheme();
+            },
+            icon: Icon(
+              isDarkMode
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+              color: accentColor,
+            ),
+          ),
+
+          // Déconnexion
           IconButton(
             tooltip: 'Se déconnecter',
             onPressed: isGenerating ? null : logout,
-            icon: const Icon(
+            icon: Icon(
               Icons.logout,
-              color: AppColors.primary,
+              color: accentColor,
             ),
           ),
         ],
       ),
+
+      // -----------------------------------
+      // CONTENU PRINCIPAL
+      // -----------------------------------
 
       body: SafeArea(
         child: Center(
@@ -248,71 +294,82 @@ class _HomeScreenState extends State<HomeScreen> {
               constraints: const BoxConstraints(
                 maxWidth: 450,
               ),
+
               child: Column(
                 crossAxisAlignment:
                     CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
+                  // Logo
+                  Icon(
                     Icons.restaurant_menu,
                     size: 75,
-                    color: AppColors.primary,
+                    color: accentColor,
                   ),
 
                   const SizedBox(height: 20),
 
+                  // Bienvenue
                   Text(
                     'Bonjour $name !',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
-                      color: AppColors.textPrimary,
+                      color: mainTextColor,
                     ),
                   ),
 
                   const SizedBox(height: 12),
 
-                  const Text(
+                  Text(
                     'Bienvenue dans votre cuisine intelligente.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 16,
-                      color: Colors.grey,
+                      color: secondaryTextColor,
                     ),
                   ),
 
                   const SizedBox(height: 30),
 
-                  // Carte Mon Frigo
+                  // -----------------------------------
+                  // CARTE MON FRIGO
+                  // -----------------------------------
+
                   Container(
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: cardColor,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: const Column(
+                    child: Column(
                       children: [
                         Icon(
                           Icons.kitchen_outlined,
-                          color: AppColors.primary,
+                          color: accentColor,
                           size: 50,
                         ),
-                        SizedBox(height: 14),
+
+                        const SizedBox(height: 14),
+
                         Text(
                           'Mon Frigo',
                           style: TextStyle(
                             fontSize: 22,
                             fontWeight: FontWeight.bold,
+                            color: mainTextColor,
                           ),
                         ),
-                        SizedBox(height: 10),
+
+                        const SizedBox(height: 10),
+
                         Text(
                           'Gérez vos ingrédients et découvrez '
                           'ce que vous pouvez cuisiner.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 15,
-                            color: Colors.grey,
+                            color: secondaryTextColor,
                           ),
                         ),
                       ],
@@ -321,12 +378,13 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   const SizedBox(height: 24),
 
-                  // Ouvrir le frigo
+                  // Ouvrir Mon Frigo
                   SizedBox(
                     height: 55,
                     child: ElevatedButton.icon(
-                      onPressed:
-                          isGenerating ? null : openMyFridge,
+                      onPressed: isGenerating
+                          ? null
+                          : openMyFridge,
                       icon: const Icon(
                         Icons.kitchen_outlined,
                       ),
@@ -342,13 +400,16 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   const SizedBox(height: 14),
 
-                  // Voir le catalogue
+                  // Catalogue
                   SizedBox(
                     height: 55,
                     child: OutlinedButton.icon(
-                      onPressed:
-                          isGenerating ? null : openIngredients,
-                      icon: const Icon(Icons.list_alt_outlined),
+                      onPressed: isGenerating
+                          ? null
+                          : openIngredients,
+                      icon: const Icon(
+                        Icons.list_alt_outlined,
+                      ),
                       label: const Text(
                         'Voir les ingrédients',
                       ),
@@ -357,45 +418,50 @@ class _HomeScreenState extends State<HomeScreen> {
 
                   const SizedBox(height: 24),
 
-                  // Carte Gemini AI
+                  // -----------------------------------
+                  // CARTE CHEF IA
+                  // -----------------------------------
+
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: cardColor,
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(
-                        color: AppColors.primary
-                            .withValues(alpha: 0.15),
+                        color: accentColor.withValues(
+                          alpha: 0.15,
+                        ),
                       ),
                     ),
+
                     child: Column(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.auto_awesome,
-                          color: AppColors.primary,
+                          color: accentColor,
                           size: 42,
                         ),
 
                         const SizedBox(height: 12),
 
-                        const Text(
+                        Text(
                           'Votre Chef IA',
                           style: TextStyle(
                             fontSize: 21,
                             fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
+                            color: mainTextColor,
                           ),
                         ),
 
                         const SizedBox(height: 8),
 
-                        const Text(
+                        Text(
                           'Gemini analyse votre frigo '
                           'et vous propose des recettes '
                           'personnalisées.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: Colors.grey,
+                            color: secondaryTextColor,
                             fontSize: 14,
                           ),
                         ),
@@ -405,10 +471,12 @@ class _HomeScreenState extends State<HomeScreen> {
                         SizedBox(
                           width: double.infinity,
                           height: 55,
+
                           child: ElevatedButton.icon(
                             onPressed: isGenerating
                                 ? null
                                 : generateRecipesWithAI,
+
                             icon: isGenerating
                                 ? const SizedBox(
                                     width: 20,
@@ -422,6 +490,7 @@ class _HomeScreenState extends State<HomeScreen> {
                                 : const Icon(
                                     Icons.auto_awesome,
                                   ),
+
                             label: Text(
                               isGenerating
                                   ? 'Génération en cours...'
