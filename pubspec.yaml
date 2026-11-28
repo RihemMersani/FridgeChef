@@ -41,6 +41,9 @@ dependencies:
   flutter_localizations:
     sdk: flutter
   intl: ^0.20.3
+  image_picker: ^1.2.4
+  firebase_storage: ^14.1.0
+  firebase_messaging: ^17.1.0
 
 # ==========================================
 # DÉPENDANCES DE DÉVELOPPEMENT

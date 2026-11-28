@@ -1,0 +1,19 @@
+// AJOUTER CES MATCH DANS match /databases/{database}/documents { ... }
+// Fusionner avec les règles existantes : ne PAS écraser les règles frigo/catalogue.
+match /users/{uid}/fcmTokens/{installationId} {
+  allow read, write: if request.auth != null && request.auth.uid == uid;
+}
+
+match /users/{uid}/notificationEvents/{eventId} {
+  allow create: if request.auth != null
+    && request.auth.uid == uid
+    && request.resource.data.keys().hasOnly([
+      'type', 'recipeCount', 'languageCode', 'createdAt'
+    ])
+    && request.resource.data.type == 'recipe_generated'
+    && request.resource.data.recipeCount is int
+    && request.resource.data.recipeCount >= 1
+    && request.resource.data.recipeCount <= 10
+    && request.resource.data.languageCode in ['fr','en','ar'];
+  allow read, update, delete: if false;
+}

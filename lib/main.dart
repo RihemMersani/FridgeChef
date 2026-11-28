@@ -1,183 +1,197 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
-
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 
 import 'firebase_options.dart';
-
 import 'core/theme/app_theme.dart';
 import 'core/providers/app_provider.dart';
-
+import 'core/widgets/app_page_transitions.dart';
+import 'core/services/notification_service.dart';
 import 'l10n/app_localizations.dart';
-
 import 'features/auth/screens/login_screen.dart';
 import 'features/home/screens/home_screen.dart';
-
-// =========================================
-// INITIALISATION DE FRIDGECHEF
-// =========================================
+import 'features/fridge/screens/my_fridge_screen.dart';
+import 'features/ingredients/screens/ingredients_screen.dart';
+import 'features/recipes/models/generated_recipe.dart';
+import 'features/recipes/screens/recipe_details_screen.dart';
+import 'features/notifications/screens/notifications_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // 1. Initialiser Firebase.
-  await Firebase.initializeApp(
-    options: DefaultFirebaseOptions.currentPlatform,
-  );
-
+  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
   debugPrint('FridgeChef : Firebase initialisé.');
 
-  // 2. Activer App Check pour le développement Web.
-  // Ne pas utiliser le fournisseur Debug en production.
+  // Fournisseur de débogage exclusivement en mode Web debug.
   if (kIsWeb && kDebugMode) {
-    await FirebaseAppCheck.instance.activate(
-      providerWeb: WebDebugProvider(),
-    );
-
-    debugPrint(
-      'FridgeChef : App Check Web Debug activé.',
-    );
+    await FirebaseAppCheck.instance.activate(providerWeb: WebDebugProvider());
+    debugPrint('FridgeChef : App Check Web Debug activé.');
   }
 
-  // 3. Initialiser Provider.
-  final appProvider = AppProvider();
+  final provider = AppProvider();
+  await provider.loadTheme();
+  await provider.loadLanguage();
+  debugPrint('FridgeChef : thème chargé : ${provider.themeMode.name}');
+  debugPrint('FridgeChef : langue chargée : ${provider.languageCode}');
 
-  // Restaurer le thème enregistré.
-  await appProvider.loadTheme();
-
-  // Restaurer la langue enregistrée.
-  await appProvider.loadLanguage();
-
-  debugPrint(
-    'FridgeChef : thème chargé : '
-    '${appProvider.themeMode.name}',
-  );
-
-  debugPrint(
-    'FridgeChef : langue chargée : '
-    '${appProvider.languageCode}',
-  );
-
-  // 4. Démarrer l'application.
-  runApp(
-    ChangeNotifierProvider<AppProvider>.value(
-      value: appProvider,
-      child: const FridgeChefApp(),
-    ),
-  );
+  runApp(ChangeNotifierProvider<AppProvider>.value(
+    value: provider,
+    child: const FridgeChefApp(),
+  ));
 }
 
-// =========================================
-// APPLICATION PRINCIPALE
-// =========================================
+class AppRoutes {
+  AppRoutes._();
+  static const String home = '/home';
+  static const String fridge = '/fridge';
+  static const String ingredients = '/ingredients';
+  static const String recipeDetails = '/recipe-details';
+  static const String notifications = '/notifications';
+}
 
-class FridgeChefApp extends StatelessWidget {
+class FridgeChefApp extends StatefulWidget {
   const FridgeChefApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    final appProvider = context.watch<AppProvider>();
+  State<FridgeChefApp> createState() => _FridgeChefAppState();
+}
 
+class _FridgeChefAppState extends State<FridgeChefApp> {
+  final GlobalKey<NavigatorState> _navigatorKey = GlobalKey<NavigatorState>();
+  final GlobalKey<ScaffoldMessengerState> _messengerKey = GlobalKey<ScaffoldMessengerState>();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      NotificationService.instance.initialize(
+        navigation: _navigatorKey,
+        messenger: _messengerKey,
+      );
+    });
+  }
+
+  Route<dynamic> onGenerateAppRoute(RouteSettings settings) {
+    switch (settings.name) {
+      case AppRoutes.home:
+        return AppPageTransitions.fadeSlide<void>(const AuthWrapper(), settings: settings);
+      case AppRoutes.fridge:
+        return AppPageTransitions.fadeSlide<void>(
+          const AuthenticatedPage(child: MyFridgeScreen()), settings: settings);
+      case AppRoutes.ingredients:
+        return AppPageTransitions.fadeSlide<void>(
+          const AuthenticatedPage(child: IngredientsScreen()), settings: settings);
+      case AppRoutes.notifications:
+        return AppPageTransitions.fadeSlide<void>(
+          const AuthenticatedPage(child: NotificationsScreen()),
+          settings: settings,
+        );
+      case AppRoutes.recipeDetails:
+        final arguments = settings.arguments;
+        if (arguments is! GeneratedRecipe) {
+          return AppPageTransitions.fadeSlide<void>(const InvalidRoutePage(), settings: settings);
+        }
+        return AppPageTransitions.fadeSlide<void>(
+          AuthenticatedPage(child: RecipeDetailsScreen(recipe: arguments)),
+          settings: settings,
+        );
+      default:
+        return AppPageTransitions.fadeSlide<void>(const InvalidRoutePage(), settings: settings);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<AppProvider>();
     return MaterialApp(
       title: 'FridgeChef',
       debugShowCheckedModeBanner: false,
-
-      // -----------------------------------
-      // THÈME CLAIR / SOMBRE
-      // -----------------------------------
-
+      navigatorKey: _navigatorKey,
+      scaffoldMessengerKey: _messengerKey,
       theme: AppTheme.lightTheme,
-
       darkTheme: ThemeData(
         brightness: Brightness.dark,
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF2E7D32),
-          brightness: Brightness.dark,
+          seedColor: const Color(0xFF2E7D32), brightness: Brightness.dark,
         ),
       ),
-
-      themeMode: appProvider.themeMode,
-
-      // -----------------------------------
-      // INTERNATIONALISATION
-      // -----------------------------------
-
-      locale: appProvider.locale,
-
+      themeMode: provider.themeMode,
+      locale: provider.locale,
       localizationsDelegates: const [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,
       ],
-
       supportedLocales: AppLocalizations.supportedLocales,
-
-      // Flutter applique automatiquement le RTL
-      // lorsque la locale active est l'arabe.
-
-      // -----------------------------------
-      // AUTHENTIFICATION
-      // -----------------------------------
-
       home: const AuthWrapper(),
+      onGenerateRoute: onGenerateAppRoute,
     );
   }
 }
-
-// =========================================
-// GESTION AUTOMATIQUE AUTHENTIFICATION
-// =========================================
 
 class AuthWrapper extends StatelessWidget {
   const AuthWrapper({super.key});
 
   @override
+  Widget build(BuildContext context) => StreamBuilder<User?>(
+    stream: FirebaseAuth.instance.authStateChanges(),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      }
+      if (snapshot.hasError) {
+        return const Scaffold(body: Center(child: Padding(
+          padding: EdgeInsets.all(24),
+          child: Text('Une erreur est survenue lors de la vérification de votre session.',
+              textAlign: TextAlign.center),
+        )));
+      }
+      return snapshot.hasData ? const HomeScreen() : const LoginScreen();
+    },
+  );
+}
+
+class AuthenticatedPage extends StatelessWidget {
+  final Widget child;
+  const AuthenticatedPage({super.key, required this.child});
+
+  @override
+  Widget build(BuildContext context) => StreamBuilder<User?>(
+    stream: FirebaseAuth.instance.authStateChanges(),
+    builder: (context, snapshot) {
+      if (snapshot.connectionState == ConnectionState.waiting) {
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      }
+      if (snapshot.hasError) {
+        return const Scaffold(body: Center(child: Text('Impossible de vérifier votre session.')));
+      }
+      return snapshot.hasData ? child : const LoginScreen();
+    },
+  );
+}
+
+class InvalidRoutePage extends StatelessWidget {
+  const InvalidRoutePage({super.key});
+
+  @override
   Widget build(BuildContext context) {
-    return StreamBuilder<User?>(
-      stream: FirebaseAuth.instance.authStateChanges(),
-      builder: (context, snapshot) {
-        // Chargement de la session.
-        if (snapshot.connectionState ==
-            ConnectionState.waiting) {
-          return const Scaffold(
-            body: Center(
-              child: CircularProgressIndicator(),
-            ),
-          );
-        }
-
-        // Erreur de vérification de la session.
-        if (snapshot.hasError) {
-          return const Scaffold(
-            body: Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                  'Une erreur est survenue lors '
-                  'de la vérification de votre session.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
-            ),
-          );
-        }
-
-        // Utilisateur connecté.
-        if (snapshot.hasData) {
-          return const HomeScreen();
-        }
-
-        // Utilisateur non connecté.
-        return const LoginScreen();
-      },
+    final languageCode = Localizations.localeOf(context).languageCode;
+    final message = switch (languageCode) {
+      'en' => 'Page not found or invalid recipe.',
+      'ar' => 'الصفحة غير موجودة أو بيانات الوصفة غير صالحة.',
+      _ => 'Page introuvable ou recette invalide.',
+    };
+    return Scaffold(
+      appBar: AppBar(title: const Text('FridgeChef')),
+      body: Center(child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(message, textAlign: TextAlign.center),
+      )),
     );
   }
 }

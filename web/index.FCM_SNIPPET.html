@@ -1,0 +1,12 @@
+<!-- À AJOUTER dans web/index.html, juste avant </body> ; conserver le reste intact. -->
+<script>
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('firebase-messaging-sw.js', {
+        scope: '/firebase-cloud-messaging-push-scope',
+      }).catch(function (error) {
+        console.error('FCM service worker registration failed:', error);
+      });
+    });
+  }
+</script>
