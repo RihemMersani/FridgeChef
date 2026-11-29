@@ -17,6 +17,7 @@ import '../../recipes/screens/generated_recipes_screen.dart';
 import '../../settings/screens/settings_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../about/screens/about_screen.dart';
+import '../../notifications/screens/notifications_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -127,6 +128,14 @@ class _HomeScreenState extends State<HomeScreen>
     Navigator.push<void>(
       context,
       AppPageTransitions.fadeSlide<void>(const AboutScreen()),
+    );
+  }
+
+  void openNotificationsFromDrawer() {
+    Navigator.pop(context);
+    Navigator.push<void>(
+      context,
+      AppPageTransitions.fadeSlide<void>(const NotificationsScreen()),
     );
   }
 
@@ -363,6 +372,17 @@ class _HomeScreenState extends State<HomeScreen>
                     )),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: openAboutFromDrawer,
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.notifications_outlined, color: accent),
+                    title: Text(localizedText(
+                      languageCode,
+                      fr: 'Notifications',
+                      en: 'Notifications',
+                      ar: 'الإشعارات',
+                    )),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: openNotificationsFromDrawer,
                   ),
                   ListTile(
                     leading: Icon(Icons.language_outlined, color: accent),

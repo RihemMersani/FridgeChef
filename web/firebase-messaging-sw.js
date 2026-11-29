@@ -8,11 +8,11 @@ importScripts('https://www.gstatic.com/firebasejs/13.0.0/firebase-app-compat.js'
 importScripts('https://www.gstatic.com/firebasejs/13.0.0/firebase-messaging-compat.js');
 
 firebase.initializeApp({
-  apiKey: 'REMPLACER_API_KEY',
-  authDomain: 'REMPLACER_AUTH_DOMAIN',
+  apiKey: 'AIzaSyD_SRwbjtMqIi_3aSqgKKG0yCR6FiJ9uWM',
+  authDomain: 'fridgechef-5d183.firebaseapp.com',
   projectId: 'fridgechef-5d183',
-  messagingSenderId: 'REMPLACER_MESSAGING_SENDER_ID',
-  appId: 'REMPLACER_APP_ID',
+  messagingSenderId: '197865395045',
+  appId: '1:197865395045:web:d1c1a61f72df1339a5078c',
 });
 
 const messaging = firebase.messaging();
