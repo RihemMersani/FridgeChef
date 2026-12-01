@@ -88,19 +88,18 @@ class NotificationService extends ChangeNotifier {
         debugPrint('FCM initial message indisponible sur ce navigateur: $error');
       }
 
-      _tokenSubscription = _messaging.onTokenRefresh.listen((token) async {
+      // onRegistered remplace onTokenRefresh (déprécié)
+      _tokenSubscription = _messaging.onRegistered.listen((token) async {
         await _saveToken(token);
       });
 
       _authSubscription = FirebaseAuth.instance.authStateChanges().listen((user) async {
         if (user == null || !isConfigured) return;
-        // Ne pas déclencher une demande d'autorisation au chargement.
-        // Le token est déjà accessible uniquement si la permission existe.
         final settings = await _messaging.getNotificationSettings();
         if (settings.authorizationStatus == AuthorizationStatus.authorized) {
           try {
-            final token = await _messaging.getToken(vapidKey: webVapidKey);
-            if (token != null) await _saveToken(token);
+            // register() + onRegistered remplacent getToken() (déprécié)
+            await _messaging.register(vapidKey: webVapidKey);
           } catch (error) {
             debugPrint('FCM mise à jour token: $error');
           }
@@ -138,8 +137,13 @@ class NotificationService extends ChangeNotifier {
         notifyListeners();
         return status;
       }
-      final token = await _messaging.getToken(vapidKey: webVapidKey);
-      if (token == null || token.isEmpty) {
+      // register() + onRegistered remplacent getToken() (déprécié)
+      await _messaging.register(vapidKey: webVapidKey);
+      final token = await _messaging.onRegistered.first.timeout(
+        const Duration(seconds: 10),
+        onTimeout: () => '',
+      );
+      if (token.isEmpty) {
         status = 'no-token';
       } else {
         await _saveToken(token);

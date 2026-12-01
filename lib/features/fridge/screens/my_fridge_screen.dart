@@ -161,10 +161,20 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
       ));
     } catch (e) {
       debugPrint('FridgeChef add ingredient: $e');
-      if (mounted) showMessage(localizedText('Impossible d’ajouter cet ingrédient.',
-          'Unable to add this ingredient.', 'تعذرت إضافة هذا المكون.'), error: true);
+      if (mounted) {
+        showMessage(
+          localizedText(
+            "Impossible d'ajouter cet ingrédient.",
+            'Unable to add this ingredient.',
+            'تعذرت إضافة هذا المكون.',
+          ),
+          error: true,
+        );
+      }
     } finally {
-      if (mounted) setState(() => isSaving = false);
+      if (mounted) {
+        setState(() => isSaving = false);
+      }
     }
   }
 
@@ -178,14 +188,29 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
         quantity: result.quantity,
         unit: result.unit,
       );
-      if (mounted) showMessage(localizedText('Ingrédient modifié !',
-          'Ingredient updated!', 'تم تعديل المكون!'));
+      if (mounted) {
+        showMessage(localizedText(
+          'Ingrédient modifié !',
+          'Ingredient updated!',
+          'تم تعديل المكون!',
+        ));
+      }
     } catch (e) {
       debugPrint('FridgeChef edit ingredient: $e');
-      if (mounted) showMessage(localizedText('Impossible de modifier cet ingrédient.',
-          'Unable to update this ingredient.', 'تعذر تعديل هذا المكون.'), error: true);
+      if (mounted) {
+        showMessage(
+          localizedText(
+            'Impossible de modifier cet ingrédient.',
+            'Unable to update this ingredient.',
+            'تعذر تعديل هذا المكون.',
+          ),
+          error: true,
+        );
+      }
     } finally {
-      if (mounted) setState(() => isSaving = false);
+      if (mounted) {
+        setState(() => isSaving = false);
+      }
     }
   }
 
@@ -195,10 +220,16 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(localizedText('Supprimer cet ingrédient ?',
-            'Delete this ingredient?', 'هل تريد حذف هذا المكون؟')),
-        content: Text(localizedText('Voulez-vous retirer $name de votre frigo ?',
-            'Remove $name from your fridge?', 'هل تريد إزالة $name من ثلاجتك؟')),
+        title: Text(localizedText(
+          'Supprimer cet ingrédient ?',
+          'Delete this ingredient?',
+          'هل تريد حذف هذا المكون؟',
+        )),
+        content: Text(localizedText(
+          'Voulez-vous retirer $name de votre frigo ?',
+          'Remove $name from your fridge?',
+          'هل تريد إزالة $name من ثلاجتك؟',
+        )),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(l10n.cancel)),
           TextButton(
@@ -212,14 +243,29 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
     setState(() => isSaving = true);
     try {
       await fridgeRepository.deleteIngredient(ingredient.id);
-      if (mounted) showMessage(localizedText('Ingrédient supprimé du frigo.',
-          'Ingredient removed from your fridge.', 'تم حذف المكون من الثلاجة.'));
+      if (mounted) {
+        showMessage(localizedText(
+          'Ingrédient supprimé du frigo.',
+          'Ingredient removed from your fridge.',
+          'تم حذف المكون من الثلاجة.',
+        ));
+      }
     } catch (e) {
       debugPrint('FridgeChef delete ingredient: $e');
-      if (mounted) showMessage(localizedText('Impossible de supprimer cet ingrédient.',
-          'Unable to delete this ingredient.', 'تعذر حذف هذا المكون.'), error: true);
+      if (mounted) {
+        showMessage(
+          localizedText(
+            'Impossible de supprimer cet ingrédient.',
+            'Unable to delete this ingredient.',
+            'تعذر حذف هذا المكون.',
+          ),
+          error: true,
+        );
+      }
     } finally {
-      if (mounted) setState(() => isSaving = false);
+      if (mounted) {
+        setState(() => isSaving = false);
+      }
     }
   }
 
@@ -244,9 +290,11 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
                 Expanded(
                   child: available.isEmpty
                       ? Center(
-                          child: Text(localizedText('Tous les ingrédients sont déjà dans votre frigo.',
-                              'All ingredients are already in your fridge.', 'جميع المكونات موجودة بالفعل في ثلاجتك.'),
-                              textAlign: TextAlign.center),
+                          child: Text(localizedText(
+                            'Tous les ingrédients sont déjà dans votre frigo.',
+                            'All ingredients are already in your fridge.',
+                            'جميع المكونات موجودة بالفعل في ثلاجتك.',
+                          ), textAlign: TextAlign.center),
                         )
                       : ListView.builder(
                           itemCount: available.length,
@@ -300,8 +348,11 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
           stream: fridgeStream,
           builder: (context, fridgeSnapshot) {
             if (ingredientsSnapshot.hasError || fridgeSnapshot.hasError) {
-              return Center(child: Text(localizedText('Erreur de chargement Firebase.',
-                  'Firebase loading error.', 'حدث خطأ أثناء تحميل البيانات.')));
+              return Center(child: Text(localizedText(
+                'Erreur de chargement Firebase.',
+                'Firebase loading error.',
+                'حدث خطأ أثناء تحميل البيانات.',
+              )));
             }
             if (!ingredientsSnapshot.hasData || !fridgeSnapshot.hasData) {
               return Center(child: CircularProgressIndicator(color: primary));
@@ -322,10 +373,11 @@ class _MyFridgeScreenState extends State<MyFridgeScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Text(localizedText('${fridgeItems.length} ingrédient(s) dans mon frigo',
-                                '${fridgeItems.length} ingredient(s) in my fridge',
-                                '${fridgeItems.length} مكونات في ثلاجتي'),
-                                style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: fg)),
+                            Text(localizedText(
+                              '${fridgeItems.length} ingrédient(s) dans mon frigo',
+                              '${fridgeItems.length} ingredient(s) in my fridge',
+                              '${fridgeItems.length} مكونات في ثلاجتي',
+                            ), style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: fg)),
                             const SizedBox(height: 16),
                             SizedBox(
                               height: 52,

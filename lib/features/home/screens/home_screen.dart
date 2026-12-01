@@ -17,7 +17,7 @@ import '../../recipes/screens/generated_recipes_screen.dart';
 import '../../settings/screens/settings_screen.dart';
 import '../../profile/screens/profile_screen.dart';
 import '../../about/screens/about_screen.dart';
-import '../../notifications/screens/notifications_screen.dart';
+import '../../discover/screens/discover_nested_tab.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -95,7 +95,7 @@ class _HomeScreenState extends State<HomeScreen>
           : quantity.toString();
 
   void selectTab(int index) {
-    if (index < 0 || index > 2 || selectedIndex == index) return;
+    if (index < 0 || index > 3 || selectedIndex == index) return;
     setState(() => selectedIndex = index);
   }
 
@@ -131,12 +131,18 @@ class _HomeScreenState extends State<HomeScreen>
     );
   }
 
+  void openDiscoverFromDrawer() {
+    Navigator.pop(context);
+    selectTab(3);
+  }
+
+  void openNotifications() {
+    Navigator.pushNamed(context, '/notifications');
+  }
+
   void openNotificationsFromDrawer() {
     Navigator.pop(context);
-    Navigator.push<void>(
-      context,
-      AppPageTransitions.fadeSlide<void>(const NotificationsScreen()),
-    );
+    openNotifications();
   }
 
   Future<void> changeAppLanguage(String languageCode) async {
@@ -330,6 +336,28 @@ class _HomeScreenState extends State<HomeScreen>
                     selectedColor: accent,
                     onTap: () => selectTabFromDrawer(2),
                   ),
+                  ListTile(
+                    leading: Icon(Icons.travel_explore_outlined, color: accent),
+                    title: Text(localizedText(
+                      languageCode,
+                      fr: 'Découvrir des recettes',
+                      en: 'Discover recipes',
+                      ar: 'اكتشف وصفات',
+                    )),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: openDiscoverFromDrawer,
+                  ),
+                  ListTile(
+                    leading: Icon(Icons.notifications_outlined, color: accent),
+                    title: Text(localizedText(
+                      languageCode,
+                      fr: 'Notifications',
+                      en: 'Notifications',
+                      ar: 'الإشعارات',
+                    )),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: openNotificationsFromDrawer,
+                  ),
                   const Divider(),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
@@ -372,17 +400,6 @@ class _HomeScreenState extends State<HomeScreen>
                     )),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: openAboutFromDrawer,
-                  ),
-                  ListTile(
-                    leading: Icon(Icons.notifications_outlined, color: accent),
-                    title: Text(localizedText(
-                      languageCode,
-                      fr: 'Notifications',
-                      en: 'Notifications',
-                      ar: 'الإشعارات',
-                    )),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: openNotificationsFromDrawer,
                   ),
                   ListTile(
                     leading: Icon(Icons.language_outlined, color: accent),
@@ -447,38 +464,53 @@ class _HomeScreenState extends State<HomeScreen>
     AppProvider provider,
     Color accent,
   ) {
+    final compact = MediaQuery.sizeOf(context).width < 600;
     return AppBar(
       title: Text(
         l10n.appName,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
         style: TextStyle(color: accent, fontWeight: FontWeight.bold),
       ),
       actions: [
-        PopupMenuButton<String>(
-          tooltip: l10n.language,
-          icon: Icon(Icons.language_outlined, color: accent),
-          initialValue: provider.languageCode,
-          onSelected: changeAppLanguage,
-          itemBuilder: (_) => const [
-            PopupMenuItem(value: 'fr', child: Text('🇫🇷 Français')),
-            PopupMenuItem(value: 'en', child: Text('🇬🇧 English')),
-            PopupMenuItem(value: 'ar', child: Text('🇹🇳 العربية')),
-          ],
-        ),
         IconButton(
-          tooltip: provider.isDarkMode ? l10n.lightMode : l10n.darkMode,
-          onPressed: () => context.read<AppProvider>().toggleTheme(),
-          icon: Icon(
-            provider.isDarkMode
-                ? Icons.light_mode_outlined
-                : Icons.dark_mode_outlined,
-            color: accent,
+          tooltip: localizedText(
+            provider.languageCode,
+            fr: 'Notifications',
+            en: 'Notifications',
+            ar: 'الإشعارات',
           ),
+          onPressed: openNotifications,
+          icon: Icon(Icons.notifications_outlined, color: accent),
         ),
-        IconButton(
-          tooltip: l10n.logout,
-          onPressed: isGenerating ? null : logout,
-          icon: Icon(Icons.logout, color: accent),
-        ),
+        if (!compact) ...[
+          PopupMenuButton<String>(
+            tooltip: l10n.language,
+            icon: Icon(Icons.language_outlined, color: accent),
+            initialValue: provider.languageCode,
+            onSelected: changeAppLanguage,
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'fr', child: Text('🇫🇷 Français')),
+              PopupMenuItem(value: 'en', child: Text('🇬🇧 English')),
+              PopupMenuItem(value: 'ar', child: Text('🇹🇳 العربية')),
+            ],
+          ),
+          IconButton(
+            tooltip: provider.isDarkMode ? l10n.lightMode : l10n.darkMode,
+            onPressed: () => context.read<AppProvider>().toggleTheme(),
+            icon: Icon(
+              provider.isDarkMode
+                  ? Icons.light_mode_outlined
+                  : Icons.dark_mode_outlined,
+              color: accent,
+            ),
+          ),
+          IconButton(
+            tooltip: l10n.logout,
+            onPressed: isGenerating ? null : logout,
+            icon: Icon(Icons.logout, color: accent),
+          ),
+        ],
       ],
     );
   }
@@ -711,6 +743,16 @@ class _HomeScreenState extends State<HomeScreen>
           activeIcon: const Icon(Icons.list_alt),
           label: l10n.ingredients,
         ),
+        BottomNavigationBarItem(
+          icon: const Icon(Icons.travel_explore_outlined),
+          activeIcon: const Icon(Icons.travel_explore),
+          label: localizedText(
+            provider.languageCode,
+            fr: 'Découvrir',
+            en: 'Discover',
+            ar: 'اكتشف',
+          ),
+        ),
       ],
     );
   }
@@ -744,6 +786,7 @@ class _HomeScreenState extends State<HomeScreen>
           buildHomeBody(l10n, cardColor, foreground, secondary, accent),
           const MyFridgeScreen(),
           const IngredientsScreen(),
+          const DiscoverNestedTab(),
         ],
       ),
       bottomNavigationBar: buildBottomNavigationBar(l10n, provider, accent),
